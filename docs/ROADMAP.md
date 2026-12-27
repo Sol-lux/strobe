@@ -45,6 +45,13 @@ which backend proved a claim.
 
 ### In flight
 
+- **A show run from one screen (D1356, D1357, 2026-12-27).** A right click on the
+  live preview keeps the output above every other window, and the controls beside
+  it redraw at 30 Hz where they fell to 2. Fullscreen it is an ordinary window, so
+  the controls can still be brought up. From lnorton89/strobe#471 and
+  lnorton89/strobe#472. Seen on Windows 11 with an RX 6600. Left: a slow laptop,
+  two monitors, Linux and macOS.
+
 - **Voronoi Glass controls and faux depth (D1353, 2026-12-27).** Pane colours
   no longer jump each beat or flash the lead white; the owner preferred the
   calmer first revision with live music. Scale, tilt, pan, raised/recessed shading,
