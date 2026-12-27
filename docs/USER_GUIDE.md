@@ -268,12 +268,26 @@ Right-click any control, on its row or on its card along the bottom, and
 choose **React to the music**. It starts moving
 with the bass at once, and its settings open under the row:
 
-- **React to**: a *Band* of the sound (all of it, bass, mid, mid-high, high,
-  or a window of your own, below), by each hit or by loudness; an *Event* (beat, downbeat, drop, breakdown, new
-  song), with *Try it* to see a drop without waiting for one; or an *LFO*, a
-  steady movement in time with the music (one turn in 1 beat to 16 bars) or
-  *Free*, at a speed you set.
+- **When**: an *LFO*, a steady movement of its own; a band of the sound (all of it,
+  bass, mid, mid-high, high, or a window of your own, below); or an event (beat,
+  downbeat, drop, breakdown, new song).
+- **Do**: *Fall back* moves the control and lets it return to your value. *Step
+  along* pushes it one step further each time, and it stays there. *Follow* keeps
+  it as far as the band is loud. An LFO moves *One way* from your value or *Both
+  ways*.
+- The drawing beside them shows the movement, with a dot where it is now;
+  click it to choose another shape. *Try it*
+  shows a drop without waiting for one.
+
+Under them are the settings of what you chose:
+
 - **Attack** and **Release**: how long it takes to rise and to fall back.
+- **Along**, **Steps a turn** and **Glide**, for *Step along*: a *Ramp* goes on
+  from the other end and suits a hue, and an *Exponential* or *Logarithmic* one
+  takes its small steps first or last; a *Triangle* or a *Sine* turns round and
+  comes back. Glide is how long a step takes.
+- **Shape** and **One turn**, for an LFO: in time with the music (1 beat to 16
+  bars) or *Free*, at a speed you set.
 - **Amount**: how far it goes, as a share of the control's range. Below zero
   it goes down instead of up.
 
@@ -293,7 +307,7 @@ Master, Reactivity and Audio speed.
 
 **A band of your own.** *Settings > Audio > Frequency window* shows the sound now.
 Drag an edge, or the lit part whole, or press *Sub*, *Kick*, *Snare*, *Vocal* or
-*Hats*; then set a control's Band to *Window*. There is one window for the whole
+*Hats*; then set a control's *When* to *Window*. There is one window for the whole
 app, kept across restarts, and it changes nothing else a scene hears. A preset
 remembers that a control follows the window, not where the window was. Its two
 edges can be mapped to faders, and the five picks to keys, buttons and pads.
