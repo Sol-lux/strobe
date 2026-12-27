@@ -1098,6 +1098,36 @@ fn stepping_along_adds_up_and_a_ramp_goes_on_from_the_other_end() -> Result<()> 
 }
 
 #[test]
+fn a_turn_starts_where_the_last_one_did_whatever_the_number_of_steps() -> Result<()> {
+    // Sixths and tenths added up fall just short of a whole turn, and just
+    // short of a ramp's start is its top.
+    for count in [1_u16, 3, 6, 7, 10, 49, 64] {
+        let mut bank = bank(&EVERY_KIND)?;
+        let steps = Steps {
+            shape: Shape::RampUp,
+            count,
+        };
+        bank.set_reaction(
+            0,
+            Reaction {
+                step: Some(steps),
+                ..reaction(beat(), 0.0, 0.0, 0.5)
+            },
+        );
+        let turn = usize::from(count);
+        let read = between_beats(&mut bank, 3 * u32::from(count) + 1);
+        for (beat, value) in read.iter().enumerate() {
+            let want = 0.6 + (beat % turn) as f32 / f32::from(count);
+            assert!(
+                (value - want).abs() < 1.0e-3,
+                "{count} steps, beat {beat}: {value}, not {want}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn a_bass_hit_is_one_step_however_long_it_lasts() -> Result<()> {
     let mut bank = bank(&EVERY_KIND)?;
     bank.set_reaction(0, stepping(bass(), Shape::RampUp, 1.0));

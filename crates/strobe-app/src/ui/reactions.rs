@@ -226,7 +226,12 @@ pub fn sentence(reaction: &Reaction) -> String {
     let percent = reaction.amount * 100.0;
     match reaction.step {
         Some(Steps { shape, count }) => format!(
-            "Steps along a {} on {to}, {count} to a turn, {percent:+.0}%",
+            "Steps along {} {} on {to}, {count} to a turn, {percent:+.0}%",
+            if shape == Shape::Exponential {
+                "an"
+            } else {
+                "a"
+            },
             step_name(shape).to_lowercase()
         ),
         None => format!("Reacts to {to}, {percent:+.0}%"),
@@ -337,8 +342,9 @@ pub fn editor(
     ask
 }
 
-/// The least width a cell of the card is readable at, in points.
-const CELL: f32 = 184.0;
+/// The least width a cell of the card is readable at, in points: a list's
+/// name beside its longest option, "Random steps".
+const CELL: f32 = 232.0;
 
 /// The drawing's width, in points.
 const DRAWING: f32 = 88.0;
@@ -702,7 +708,7 @@ fn cells<T>(ui: &mut Ui, items: &[T], mut draw: impl FnMut(&mut Ui, &T)) {
 /// The movement as a line, and a dot where it is now. An envelope and a
 /// level have no place in a turn, so their dot is where the line is as high.
 ///
-/// Where there are shapes to choose from, a right click on it offers them.
+/// Where there are shapes to choose from, a click on it offers them.
 fn drawing(
     ui: &mut Ui,
     theme: &Palette,
@@ -791,7 +797,7 @@ fn drawing(
     }
     if !offered.is_empty() {
         // Hung on the drawing for its tooltip; the menu above is the answer.
-        let _ = response.on_hover_text("Right-click to choose the shape");
+        let _ = response.on_hover_text("Click to choose the shape");
     }
 }
 
@@ -815,7 +821,11 @@ fn shape_menu(response: &egui::Response, reaction: &mut Reaction, offered: &[Sha
         Source::Band { .. } | Source::Event { .. } => reaction.step.map(|step| step.shape),
     };
     let mut chosen = None;
-    widgets::context_menu(response, |ui| {
+    if response.secondary_clicked() {
+        // As on everything else that has a menu.
+        egui::Popup::open_id(&response.ctx, egui::Popup::default_response_id(response));
+    }
+    widgets::button_menu(response, |ui| {
         for shape in offered {
             let name = if steps {
                 step_name(*shape)
@@ -1194,10 +1204,33 @@ mod tests {
     #[test]
     fn cells_fill_a_line_and_none_is_left_alone() {
         assert_eq!(to_a_line(4, 1000.0), 4, "all on one line");
-        assert_eq!(to_a_line(4, 600.0), 2, "three would leave one alone");
-        assert_eq!(to_a_line(3, 600.0), 3);
-        assert_eq!(to_a_line(5, 600.0), 3);
+        assert_eq!(to_a_line(4, 720.0), 2, "three would leave one alone");
+        assert_eq!(to_a_line(3, 720.0), 3);
+        assert_eq!(to_a_line(5, 720.0), 3);
         assert_eq!(to_a_line(4, 100.0), 1, "a narrow column has one");
+    }
+
+    #[test]
+    fn stepping_is_said_as_a_sentence() {
+        for (shape, words) in [
+            (Shape::RampUp, "Steps along a ramp"),
+            (Shape::Exponential, "Steps along an exponential"),
+            (Shape::Sine, "Steps along a sine"),
+        ] {
+            let reaction = Reaction {
+                source: Source::Event { event: Event::Beat },
+                attack: STEP_TIME,
+                release: 0.0,
+                amount: 1.0,
+                axes: Axes::Both,
+                step: Some(Steps { shape, count: 16 }),
+            };
+            assert_eq!(
+                sentence(&reaction),
+                format!("{words} on every beat, 16 to a turn, +100%"),
+                "{shape:?}"
+            );
+        }
     }
 
     #[test]

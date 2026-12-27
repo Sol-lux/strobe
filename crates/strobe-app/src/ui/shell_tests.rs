@@ -168,6 +168,9 @@ struct Scenario {
     editor_empty: bool,
     /// The Editor's scene has code pinned in two of its files (D1328).
     pinned: bool,
+    /// The assistant's reply is accepted into the Editor's scene.json before
+    /// this frame (D1355).
+    accept_at: Option<usize>,
     /// Tag fields are open: the Inspector's for the playing scene, the
     /// browser's for its selected scene (the third) and the Import pane's
     /// for the scene just imported (D264).
@@ -294,6 +297,7 @@ const BASE: Scenario = Scenario {
     editor_invalid: false,
     editor_empty: false,
     pinned: false,
+    accept_at: None,
     tagging: false,
     generate: false,
     browser_selected: false,
@@ -1939,6 +1943,16 @@ fn draw_core(
     let mut early = None;
     for (pass_number, mut events) in frames.into_iter().enumerate() {
         actions.clear();
+        if scenario.accept_at == Some(pass_number)
+            && let Some(doc) = editor_doc.as_mut()
+        {
+            let reply = crate::assistant::reply::parse(
+                "FILE: scene.json\n<<<<<<< SEARCH\n{ \"TITLE\": \"Aurora\" }\n=======\n\
+                 { \"TITLE\": \"Sunrise\" }\n>>>>>>> REPLACE",
+            );
+            let accepted = crate::assistant::Proposal::new(doc, &reply).accept(doc);
+            assert_eq!(accepted.written, ["scene.json"], "accepted");
+        }
         if let Some((bar, to)) = scenario.screen_reader_sets
             && !set_sent
             && let Some((id, _)) = tree
@@ -8128,7 +8142,7 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
 
 #[test]
 fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
-    use strobe_scene::control::react::{Event, Shape, Source, Steps};
+    use strobe_scene::control::react::{Event, Rate, Shape, Source, Steps};
     let mut window = Drive::new();
     window.right_click("Speed")?;
     window.click("React to the music")?;
@@ -8186,7 +8200,60 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
     window.then(right_click_at(drawing));
     assert!(window.has("Random drift")?, "an LFO has every shape");
     window.key(egui::Key::Escape);
+    assert!(!window.has("Random drift")?, "Esc closes them");
+    window.then(click_at(drawing));
+    assert!(window.has("Random drift")?, "a plain click has them too");
+    window.click("Random drift")?;
+    assert!(!window.has("Random steps")?, "a choice closes them");
+    assert_eq!(
+        step(&mut window)?.map(|(source, _)| source),
+        Some(Source::Lfo {
+            shape: Shape::Drift,
+            rate: Rate::Beats(4.0),
+            both: false
+        }),
+        "and is taken"
+    );
     assert!(!window.has("Step along")?, "an LFO has no moments");
+    Ok(())
+}
+
+#[test]
+fn a_list_on_the_reaction_card_shows_its_choice_whole() -> Result<()> {
+    // Side by side in a narrow column they read "Trian" and "1 ba".
+    for size in [(1366.0, 768.0), (1440.0, 1000.0), (1920.0, 1080.0)] {
+        let mut window = Drive::new();
+        window.size = size;
+        window.right_click("Speed")?;
+        window.click("React to the music")?;
+        window.choose("Do", "Step along")?;
+        for (when, cell, options) in [
+            (None, "Along", ["Logarithmic", "Exponential"]),
+            (Some("LFO"), "Shape", ["Random steps", "Triangle"]),
+            (None, "One turn", ["16 bars", "1 bar"]),
+        ] {
+            if let Some(when) = when {
+                window.choose("When", when)?;
+            }
+            for option in options {
+                window.choose(cell, option)?;
+                let drawn = window.drawn()?;
+                let list = named_bounds(&drawn, &[cell])
+                    .first()
+                    .map(|(_, rect)| *rect)
+                    .ok_or_else(|| anyhow::anyhow!("no list {cell:?}"))?;
+                let words = texts(&drawn)
+                    .into_iter()
+                    .find(|(_, text, rect)| text == option && list.contains(rect.center()))
+                    .map(|(_, _, rect)| rect)
+                    .ok_or_else(|| anyhow::anyhow!("{cell:?} does not read {option:?}"))?;
+                assert!(
+                    words.right() <= list.right() - 40.0,
+                    "{option:?} runs under the arrow of {cell:?} at {size:?}: {words} in {list}"
+                );
+            }
+        }
+    }
     Ok(())
 }
 
@@ -8975,6 +9042,69 @@ fn a_pins_chip_goes_to_its_file() -> Result<()> {
             .any(|(_, text, _)| text.starts_with("{ \"TITLE\"")),
         "its tab is shown"
     );
+    Ok(())
+}
+
+/// The text of the file the Editor is showing, as drawn.
+fn shown_code(window: &Drive, starts: &str) -> Result<String> {
+    texts(&window.drawn()?)
+        .into_iter()
+        .find(|(_, text, _)| text.starts_with(starts))
+        .map(|(_, text, _)| text)
+        .ok_or_else(|| anyhow::anyhow!("no code starting {starts:?} is drawn"))
+}
+
+/// Clicks into the code that starts with `starts`, giving it the keyboard.
+fn focus_code(window: &mut Drive, starts: &str) -> Result<()> {
+    let at = texts(&window.drawn()?)
+        .into_iter()
+        .find(|(_, text, _)| text.starts_with(starts))
+        .map(|(_, _, rect)| rect.left_top() + egui::vec2(1.0, 6.0))
+        .ok_or_else(|| anyhow::anyhow!("no code starting {starts:?} is drawn"))?;
+    window.then(click_at(at));
+    Ok(())
+}
+
+#[test]
+fn an_accept_into_a_background_tab_is_undone_there_and_nowhere_else() -> Result<()> {
+    let undo = || vec![vec![press(egui::Key::Z, egui::Modifiers::COMMAND)]];
+    // With and without a history of its own in the background tab: a field
+    // never focused has only what the accept gives it.
+    for seen in [false, true] {
+        let mut window = editor_window(false);
+        if seen {
+            window.click("scene.json")?;
+            focus_code(&mut window, "{ ")?;
+            window.click("main.glsl \u{2022}")?;
+        }
+        focus_code(&mut window, "// Aurora")?;
+        window.then(vec![vec![egui::Event::Text("zz".to_owned())]]);
+        window.scenario.accept_at = Some(window.frames.len());
+        window.then(Vec::new());
+        assert!(
+            shown_code(&window, "zz")?.contains("// Aurora"),
+            "the shown tab is untouched"
+        );
+        window.click("scene.json \u{2022}")?;
+        assert!(shown_code(&window, "{ ")?.contains("Sunrise"), "accepted");
+        focus_code(&mut window, "{ ")?;
+        window.then(undo());
+        assert!(
+            shown_code(&window, "{ ")?.contains("Aurora"),
+            "taken back, seen before: {seen}"
+        );
+        window.click("main.glsl \u{2022}")?;
+        assert!(
+            shown_code(&window, "zz")?.contains("// Aurora"),
+            "the other tab kept its typing"
+        );
+        focus_code(&mut window, "zz")?;
+        window.then(undo());
+        assert!(
+            shown_code(&window, "// Aurora").is_ok(),
+            "and its own undo still takes that back"
+        );
+    }
     Ok(())
 }
 
