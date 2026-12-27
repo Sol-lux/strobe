@@ -8099,7 +8099,6 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
         assert!(window.has(line)?, "the editor has {line:?} under the row");
     }
 
-    window.choose("React to", "Event")?;
     window.choose("When", "Drop")?;
     let source = window.drawn()?.reactions.first().map(|(_, r)| r.source);
     assert_eq!(
@@ -8154,7 +8153,7 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
         }),
         "a control that is no hue comes back the way it went"
     );
-    window.choose("React to", "Event")?;
+    window.choose("When", "Beat")?;
     assert_eq!(
         step(&mut window)?,
         Some((Source::Event { event: Event::Beat }, on)),
@@ -8180,7 +8179,7 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
         )),
         "a curved ramp, over the whole range"
     );
-    window.choose("React to", "LFO")?;
+    window.choose("When", "LFO")?;
     let drawing = window
         .named("Shape of the movement")?
         .ok_or_else(|| anyhow::anyhow!("no drawing"))?;
@@ -8207,9 +8206,6 @@ fn the_reaction_card_still_offers_all_its_rows_did() -> Result<()> {
     let mut window = Drive::new();
     window.right_click("Speed")?;
     window.click("React to the music")?;
-    for kind in ["Band", "Event", "LFO"] {
-        assert!(window.has(kind)?, "{kind} is in sight, in no list");
-    }
     for (name, band) in [
         ("All", Band::All),
         ("Mid", Band::Mid),
@@ -8226,7 +8222,6 @@ fn the_reaction_card_still_offers_all_its_rows_did() -> Result<()> {
     let follow = Follow::Level;
     let band = Band::Bass;
     assert_eq!(source(&window)?, Source::Band { band, follow }, "loudness");
-    window.click("Event")?;
     for (name, event) in [
         ("Downbeat", Event::Downbeat),
         ("Drop", Event::Drop),
@@ -8237,7 +8232,7 @@ fn the_reaction_card_still_offers_all_its_rows_did() -> Result<()> {
         window.choose("When", name)?;
         assert_eq!(source(&window)?, Source::Event { event }, "{name}");
     }
-    window.click("LFO")?;
+    window.choose("When", "LFO")?;
     let (mut shape, mut rate) = (Shape::Sine, Rate::Beats(4.0));
     let both = false;
     assert_eq!(source(&window)?, Source::Lfo { shape, rate, both });
@@ -8496,7 +8491,7 @@ fn every_kind_of_control_can_be_told_to_react_from_its_row() -> Result<()> {
             .map(|(name, _)| name.clone())
             .collect();
         assert_eq!(reacting, [name], "{line} reacts");
-        window.choose("React to", "LFO")?;
+        window.choose("When", "LFO")?;
         assert!(window.has("One turn")?, "{line}: an LFO has a speed");
         window.click("Stop reacting")?;
         assert!(
@@ -8563,7 +8558,7 @@ fn the_menu_key_does_all_of_it_without_a_mouse() -> Result<()> {
     assert_eq!(drawn.reactions.len(), 1, "Enter made it react");
     assert_eq!(
         drawn.stops.last().and_then(|stop| stop.name.clone()),
-        Some("Band".to_string()),
+        Some("When".to_string()),
         "and the keyboard is in the editor: {:?}",
         drawn.stops.last()
     );
@@ -8856,7 +8851,7 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
         return Ok(());
     };
     let dir = PathBuf::from(dir);
-    for (line, source) in [("Speed", "Bass"), ("Centre", "LFO"), ("Mode", "Event")] {
+    for (line, source) in [("Speed", "Bass"), ("Centre", "LFO"), ("Mode", "Beat")] {
         let mut window = Drive::new();
         window.right_click(line)?;
         shoot(
@@ -8866,7 +8861,7 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
         )?;
         window.click("React to the music")?;
         if source != "Bass" {
-            window.choose("React to", source)?;
+            window.choose("When", source)?;
         }
         shoot(
             &mut window.drawn()?,

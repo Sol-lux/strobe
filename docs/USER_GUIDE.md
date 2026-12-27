@@ -265,10 +265,9 @@ Right-click any control, on its row or on its card along the bottom, and
 choose **React to the music**. It starts moving
 with the bass at once, and its settings open under the row:
 
-- **React to**: a *Band* of the sound, an *Event*, or an *LFO*, a steady movement
-  of its own.
-- **When**: which band (all of it, bass, mid, mid-high, high, or a window of your
-  own, below) or which event (beat, downbeat, drop, breakdown, new song).
+- **When**: an *LFO*, a steady movement of its own; a band of the sound (all of it,
+  bass, mid, mid-high, high, or a window of your own, below); or an event (beat,
+  downbeat, drop, breakdown, new song).
 - **Do**: *Fall back* moves the control and lets it return to your value. *Step
   along* pushes it one step further each time, and it stays there. *Follow* keeps
   it as far as the band is loud. An LFO moves *One way* from your value or *Both

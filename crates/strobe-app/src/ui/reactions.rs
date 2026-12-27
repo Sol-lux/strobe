@@ -13,7 +13,6 @@
 //! reaction that is seen at once (each bass hit, half the range) and opens
 //! this editor under the row, so the row stays in sight, moving, while its
 //! numbers are set, and can still be dragged. The editor is one card that
-//! starts with what is reacted to, a band, an event or an LFO, and then
 //! reads as a sentence (D1359): *When* something happens, *Do* something,
 //! with a small drawing of the movement and where it is now, and under it
 //! only the settings that choice has. Everything in it is a cell in the
@@ -344,6 +343,41 @@ const CELL: f32 = 184.0;
 /// The drawing's width, in points.
 const DRAWING: f32 = 88.0;
 
+/// What sets a reaction off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum When {
+    Lfo,
+    Band(Band),
+    Event(Event),
+}
+
+impl When {
+    fn of(source: Source) -> Self {
+        match source {
+            Source::Lfo { .. } => Self::Lfo,
+            Source::Band { band, .. } => Self::Band(band),
+            Source::Event { event } => Self::Event(event),
+        }
+    }
+
+    /// Every one, in the order offered. The LFO is first: last of twelve, it
+    /// was taken for removed (D1359).
+    fn all() -> Vec<Self> {
+        std::iter::once(Self::Lfo)
+            .chain(Band::ALL.into_iter().map(Self::Band))
+            .chain(Event::ALL.into_iter().map(Self::Event))
+            .collect()
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Lfo => "LFO",
+            Self::Band(band) => band_name(band),
+            Self::Event(event) => event_name(event),
+        }
+    }
+}
+
 /// What a reaction does when it is set off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Does {
@@ -417,7 +451,7 @@ struct Now {
     place: f32,
 }
 
-/// The card's first lines: what is reacted to, then when, what it does, and what that looks like.
+/// The card's first line: when, what it does, and what that looks like.
 fn sentence_line(
     ui: &mut Ui,
     theme: &Palette,
@@ -429,7 +463,6 @@ fn sentence_line(
     if by_key {
         controls::focus_next_choice(ui);
     }
-    source_row(ui, theme, reaction, scale);
     #[derive(Clone, Copy)]
     enum Part {
         When,
@@ -466,30 +499,40 @@ fn sentence_line(
     });
 }
 
-/// The card's top row: the three kinds of thing to react to, side by side so
-/// that none is hidden in a list.
-fn source_row(ui: &mut Ui, theme: &Palette, reaction: &mut Reaction, scale: Scale) {
-    let now = match reaction.source {
-        Source::Band { .. } => 0,
-        Source::Event { .. } => 1,
-        Source::Lfo { .. } => 2,
-    };
+/// What sets it off: everything there is, in one list.
+fn when_cell(ui: &mut Ui, theme: &Palette, reaction: &mut Reaction, scale: Scale) {
+    let all = When::all();
+    let names: Vec<&str> = all.iter().map(|when| when.name()).collect();
+    let now = When::of(reaction.source);
     let picked = pick(
         ui,
         theme,
         (
-            "React to",
-            "A band of the sound, something that happens in the music, or a steady movement",
+            "When",
+            "An LFO, which is a steady movement of its own; a band of the sound the scenes hear; \
+             or something that happens in the music. Window is the band set in Settings, Audio. \
+             Bars start where the music's do once Strobe is sure of them",
         ),
-        &["Band", "Event", "LFO"],
-        Some(now),
+        &names,
+        all.iter().position(|when| *when == now),
         scale,
     );
-    match picked {
-        Some(at) if at == now => {}
-        Some(0) => become_source(reaction, FIRST),
-        Some(1) => become_source(reaction, Source::Event { event: Event::Beat }),
-        Some(_) => become_source(
+    match picked.and_then(|at| all.get(at)) {
+        Some(When::Band(band)) => {
+            if let Source::Band { band: heard, .. } = &mut reaction.source {
+                *heard = *band;
+            } else {
+                become_source(
+                    reaction,
+                    Source::Band {
+                        band: *band,
+                        follow: Follow::Hits,
+                    },
+                );
+            }
+        }
+        Some(When::Event(event)) => become_source(reaction, Source::Event { event: *event }),
+        Some(When::Lfo) if now != When::Lfo => become_source(
             reaction,
             Source::Lfo {
                 shape: Shape::Sine,
@@ -497,51 +540,7 @@ fn source_row(ui: &mut Ui, theme: &Palette, reaction: &mut Reaction, scale: Scal
                 both: false,
             },
         ),
-        None => {}
-    }
-}
-
-/// Which band or event; for an LFO, which has no moment, its shape.
-fn when_cell(ui: &mut Ui, theme: &Palette, reaction: &mut Reaction, scale: Scale) {
-    match reaction.source {
-        Source::Band { band, follow } => {
-            if let Some(at) = pick(
-                ui,
-                theme,
-                (
-                    "When",
-                    "The same bands the scenes hear, after Reactivity and the audio delay. Window \
-                     is your own, set in Settings, Audio",
-                ),
-                &Band::ALL.map(band_name),
-                Band::ALL.iter().position(|b| *b == band),
-                scale,
-            ) && let Some(band) = Band::ALL.get(at)
-            {
-                reaction.source = Source::Band {
-                    band: *band,
-                    follow,
-                };
-            }
-        }
-        Source::Event { event } => {
-            if let Some(at) = pick(
-                ui,
-                theme,
-                (
-                    "When",
-                    "Bars start where the music's do once Strobe is sure of them, and on every \
-                     fourth beat until then",
-                ),
-                &Event::ALL.map(event_name),
-                Event::ALL.iter().position(|e| *e == event),
-                scale,
-            ) && let Some(event) = Event::ALL.get(at)
-            {
-                become_source(reaction, Source::Event { event: *event });
-            }
-        }
-        Source::Lfo { .. } => lfo_cell(ui, theme, reaction, Setting::Shape, scale),
+        Some(When::Lfo) | None => {}
     }
 }
 
@@ -642,7 +641,7 @@ enum Setting {
 fn settings(kind: ControlKind, reaction: &Reaction) -> Vec<Setting> {
     let mut all = Vec::new();
     if let Source::Lfo { rate, .. } = reaction.source {
-        all.push(Setting::Turn);
+        all.extend([Setting::Shape, Setting::Turn]);
         if matches!(rate, Rate::Hz(_)) {
             all.push(Setting::Speed);
         }
