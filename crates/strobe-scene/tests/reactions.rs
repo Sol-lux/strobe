@@ -947,6 +947,7 @@ fn library_startup_reactions_bind_to_every_bundled_scene() -> Result<()> {
         "27-leviathan",
         "28-paper-theatre",
         "29-cymatic-macro",
+        "30-aether-of-escha",
     ];
     for name in names {
         let dir = root.join(format!("{name}.synScene"));
