@@ -8079,6 +8079,24 @@ fn a_right_click_on_the_preview_offers_to_keep_the_output_on_top() -> Result<()>
 }
 
 #[test]
+fn a_fullscreen_output_is_not_offered_to_be_kept_on_top() -> Result<()> {
+    let mut window = Drive::new();
+    window.scenario.output_fullscreen = true;
+    window.right_click("LIVE")?;
+    assert!(window.has("Leave fullscreen")?, "the menu knows it is");
+    window.click("Keep output on top")?;
+    let drawn = window.drawn()?;
+    let asked = &drawn.all_actions;
+    assert!(
+        !asked
+            .iter()
+            .any(|action| matches!(action, Action::SetOutputOnTop(_))),
+        "it would hide the controls on one screen (D1356): {asked:?}"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()> {
     use strobe_scene::control::react::{Band, Event, Follow, Source};
     let mut window = Drive::new();

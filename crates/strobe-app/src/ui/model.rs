@@ -251,8 +251,8 @@ pub enum Action {
     /// Toggle borderless fullscreen on the output window (showing it first
     /// if it is hidden).
     ToggleFullscreen,
-    /// Keep the output window above every other window, or stop. Shows it
-    /// first if it is hidden (D1356).
+    /// Keep the output window above every other window while it is not
+    /// fullscreen, or stop. Shows it first if it is hidden (D1356).
     SetOutputOnTop(bool),
     /// Move the output window to the monitor at this index.
     MoveToMonitor(usize),

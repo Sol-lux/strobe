@@ -115,7 +115,8 @@ screen until you ask.
   display by itself. Otherwise Windows' own power settings
   apply.
 - **Right-click the live preview** to keep the output window above every other
-  window, for a show run from one screen. It lasts until Strobe closes.
+  window, for a show run from one screen. It lasts until Strobe closes, and rests
+  while the output is fullscreen, so Alt+Tab still brings the controls up.
 - The window is Synesthesia's three columns. The **rail** on the left
   switches the main view: **Library** (the scene library, the default),
   **Controls** (the playing scene's controls at full size), **Import** (a

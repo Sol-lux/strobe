@@ -235,6 +235,8 @@ fn output_menu(
                     "Keep output on top"
                 },
                 Action::SetOutputOnTop(!on_top),
+                // Fullscreen it is an ordinary window (D1356).
+                !fullscreen,
             ),
             (
                 if fullscreen {
@@ -243,6 +245,7 @@ fn output_menu(
                     "Fullscreen output"
                 },
                 Action::ToggleFullscreen,
+                true,
             ),
             (
                 if visible {
@@ -251,10 +254,11 @@ fn output_menu(
                     "Show output"
                 },
                 Action::SetOutputVisible(!visible),
+                true,
             ),
         ];
-        for (label, action) in entries {
-            if widgets::menu_item(ui, None, label, true).clicked() {
+        for (label, action, enabled) in entries {
+            if widgets::menu_item(ui, None, label, enabled).clicked() {
                 actions.push(action);
                 ui.close();
             }

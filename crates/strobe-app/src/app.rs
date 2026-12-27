@@ -1206,8 +1206,8 @@ struct Running {
     /// Whether the output window is shown. Tracked here because winit cannot
     /// report visibility on X11 or Wayland.
     output_visible: bool,
-    /// The output window is kept above every other window, for this run
-    /// (D1356).
+    /// The output is kept above every other window while it is shown as one,
+    /// for this run (D1356).
     output_on_top: bool,
     /// The output window's size and whether it is minimised (D1176).
     out_window: OutWindow,
@@ -3545,7 +3545,7 @@ impl Running {
             live_stamp: None,
             ..self
         };
-        // The new output window opens at the ordinary level.
+        // The new output window opened at the ordinary level.
         running.apply_output_level();
         if running.output_visible && running.out_window.minimised() {
             // It goes back to where the operator had it, down in the taskbar.
@@ -4606,6 +4606,10 @@ impl Running {
                     // Going fullscreen puts the output on top.
                     self.control_on_top = false;
                 }
+                if self.output_on_top {
+                    // Into or out of fullscreen, by whichever way (D1356).
+                    self.apply_output_level();
+                }
                 self.update_covered();
             }
         } else if is_output && matches!(event, WindowEvent::Moved(_)) {
@@ -4776,14 +4780,11 @@ impl Running {
 
     /// Puts the output window at the level the operator chose (D1356).
     fn apply_output_level(&self) {
-        self.stack
-            .output
-            .window()
-            .set_window_level(if self.output_on_top {
-                WindowLevel::AlwaysOnTop
-            } else {
-                WindowLevel::Normal
-            });
+        let window = self.stack.output.window();
+        window.set_window_level(output_level(
+            self.output_on_top,
+            window.fullscreen().is_some(),
+        ));
     }
 
     /// Toggles fullscreen on the output. Asking for fullscreen means "put it
@@ -12989,6 +12990,18 @@ fn launch_scene<'a>(
     }
 }
 
+/// The level of an output window the operator keeps on top, or does not. A
+/// fullscreen one is an ordinary window whatever they chose: above
+/// everything on the only monitor, it would leave no way to bring the
+/// controls up (D1356).
+fn output_level(on_top: bool, fullscreen: bool) -> WindowLevel {
+    if on_top && !fullscreen {
+        WindowLevel::AlwaysOnTop
+    } else {
+        WindowLevel::Normal
+    }
+}
+
 /// Whether a press of Esc in the output window leaves fullscreen (R-20):
 /// only with Shift, and only while it is fullscreen. A plain Esc does
 /// nothing, so a stray one cannot drop the projector to a window.
@@ -14689,6 +14702,14 @@ mod tests {
             Some(CommandId::BlackoutOn),
             "an operator's Shift+B reaches its command from the output window too"
         );
+    }
+
+    #[test]
+    fn an_output_kept_on_top_lets_the_controls_over_it_when_fullscreen() {
+        assert_eq!(output_level(true, false), WindowLevel::AlwaysOnTop);
+        assert_eq!(output_level(true, true), WindowLevel::Normal, "fullscreen");
+        assert_eq!(output_level(false, false), WindowLevel::Normal, "not asked");
+        assert_eq!(output_level(false, true), WindowLevel::Normal, "neither");
     }
 
     #[test]
