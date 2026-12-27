@@ -12151,6 +12151,7 @@ impl Running {
         {
             self.generate_accepted = None;
         }
+        let can_pause = pause::refusal(self.pause_situation()).is_ok();
         let (
             scene_title,
             controls,
@@ -12199,6 +12200,7 @@ impl Running {
                 scene_time,
                 blackout: self.blackout,
                 paused: self.pause.is_paused(),
+                can_pause,
                 can_step: next.is_some() && next != self.playing,
                 back: name_of(back),
                 browsed: self.ui_state.browser.is_narrowed(),
@@ -12698,6 +12700,7 @@ fn show_transport<'a>(
         scene_time,
         blackout,
         paused: false,
+        can_pause: false,
         can_step: ready,
         back: None,
         browsed: false,

@@ -2511,3 +2511,14 @@ picture. Ten hours into its clock it still moves and costs the same (0.46 ms). I
 author measured 0.80 ms native and 0.72 ms on ANGLE on an RX 6600.
 
 Not measured: any low-end GPU.
+
+## 2026-12-27: the Assistant tab (D1360)
+
+The Editor's side panel has a fifth tab. A steady Editor frame on the
+Controls tab makes 16 more allocations for it (1174..1183 without the tab,
+1190..1199 with it, the tab's own label, tooltip and cell), so that state's
+ceiling (D800) went from 1190 to 1206. The other four states are unchanged:
+the tab is not drawn away from the Editor. The panel itself is drawn only on
+its tab, and with nothing in flight its once-a-frame tick allocates nothing
+(`a_hidden_panel_with_no_turn_does_no_work`). Measured in a debug test
+build on Windows; no GPU and no frame times are involved.
