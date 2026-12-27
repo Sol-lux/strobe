@@ -2360,8 +2360,8 @@ the driver anything. Not measured: the ThinkPad T480.
 
 ## 2026-12-27: reactions that step along (D1358)
 
-The same bank and command as D1219 above, on an RX 580 and Ryzen 9 3900X
-desktop in use: before and after in turn, two runs each, the lowest of seven
+The same bank and command as D1219 above, on TORNADO (Ryzen 9 3900X, GTX 1080
+Ti), in use: before and after in turn, two runs each, the lowest of seven
 rounds, CPU time for one frame.
 
 | Reacting | Before, ns a frame | After, ns a frame |
@@ -2373,7 +2373,7 @@ rounds, CPU time for one frame.
 
 A bank with no reactions costs what it did. Forty stepping are 2 µs, 0.012 % of
 a 60 fps frame. Compare within this table only: D1219's runs were on another
-day. Not measured: the ThinkPad T480.
+machine. Not measured: the ThinkPad T480.
 
 ## 2026-12-23: palettes on the output (D1271)
 
