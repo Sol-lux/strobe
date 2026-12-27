@@ -166,9 +166,9 @@ The scenes are tagged:
 
 *Twelve of the 30 scenes, rendered by `strobe-bench` at 1920x1080 on an AMD RX 580 through native OpenGL 3.3, including three of the VR scenes.*
 
-![All 29 scenes of the library, in order](images/contact-sheet.jpg)
+![All 30 scenes of the library, in order](images/contact-sheet.jpg)
 
-*All 29, rendered by `strobe-bench`, here in a hidden window on the RX 580; on
+*All 30, rendered by `strobe-bench`, here in a hidden window on the GTX 1080 Ti; on
 Linux it renders headless. Timings for llvmpipe, the T480, the GTX 1080 Ti
 and the RX 580 are in [`docs/BENCHMARKS.md`](BENCHMARKS.md).*
 
