@@ -12,9 +12,8 @@
 //! an *output* device can be captured too: cpal's WASAPI backend turns on
 //! loopback when an input stream is built on a render device, which is how
 //! "whatever the speakers are playing" is analysed without a virtual cable.
-//! Other platforms list inputs only, because a monitor of the output
-//! already shows up as an input there (PulseAudio and PipeWire expose
-//! `Monitor of ...` sources).
+//! On Linux the PulseAudio or PipeWire server gives the same, and single
+//! applications too (`capture::pulse`, D1363); cpal lists ALSA's inputs only.
 //!
 //! **Linux sound servers.** cpal opens ALSA's `default` PCM, which does not
 //! exist under WSLg (only `pulse` does). When the default input will not
@@ -54,14 +53,15 @@ const RING_SECONDS: f32 = 1.0;
 pub enum DeviceKind {
     /// A microphone, line-in, or monitor source.
     Input,
-    /// An output device captured by loopback (Windows).
+    /// What an output plays, or on Linux one application.
     Loopback,
 }
 
 /// One capturable device, for a settings list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeviceInfo {
-    /// Stable identifier; pass it to [`DeviceChoice::ById`].
+    /// Stable identifier; pass it to [`DeviceChoice::ById`]. An
+    /// application's is its name, so it outlasts the streams it plays.
     pub id: String,
     /// Name to show a person.
     pub name: String,
@@ -77,7 +77,7 @@ pub enum DeviceChoice {
     /// The system default input device.
     #[default]
     DefaultInput,
-    /// The system default output device, captured by loopback (Windows).
+    /// The system default output device, captured by loopback.
     DefaultLoopback,
     /// A specific device from [`list_devices`].
     ById(String),
@@ -187,9 +187,22 @@ pub fn list_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
     let default_output = host.default_output_device().and_then(|d| device_id(&d));
     let mut found = Vec::new();
 
-    let inputs = host
-        .input_devices()
-        .map_err(|e| CaptureError::Host(e.to_string()))?;
+    // What the computer plays, from the sound server; without one, inputs are
+    // all there is.
+    #[cfg(target_os = "linux")]
+    let played = super::pulse::list().unwrap_or_else(|error| {
+        log::debug!("no outputs or applications to list: {error}");
+        Vec::new()
+    });
+    let inputs = match host.input_devices() {
+        Ok(inputs) => inputs,
+        #[cfg(target_os = "linux")]
+        Err(error) if !played.is_empty() => {
+            log::warn!("the audio inputs cannot be listed: {error}");
+            return Ok(played);
+        }
+        Err(error) => return Err(CaptureError::Host(error.to_string())),
+    };
     for device in inputs {
         let Some(id) = device_id(&device) else {
             continue;
@@ -218,14 +231,18 @@ pub fn list_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
             });
         }
     }
+    #[cfg(target_os = "linux")]
+    found.extend(played);
     Ok(found)
 }
 
 /// An open, playing capture stream and the consumer end of its ring.
 pub(crate) struct Opened {
-    /// The stream; dropping it stops capture. `None` for the injected
-    /// devices of the loss tests (`capture::loss`).
+    /// The CPAL stream; `None` for sound-server streams and test devices.
     pub(crate) _stream: Option<cpal::Stream>,
+    /// A Linux sound-server capture thread, when used.
+    #[cfg(target_os = "linux")]
+    pub(crate) _pulse: Option<super::pulse::PulseThread>,
     /// Mono samples from the audio callback.
     pub(crate) consumer: Consumer<f32>,
     /// Set by the stream's error callback when the device fails.
@@ -381,6 +398,10 @@ pub(crate) fn open(
     pick: &Arc<AtomicU32>,
     gate: &Arc<Gate>,
 ) -> Result<Opened, CaptureError> {
+    #[cfg(target_os = "linux")]
+    if super::pulse::handles(choice) {
+        return super::pulse::open(choice, pick, gate);
+    }
     let host = cpal::default_host();
     let first = match find_device(&host, choice).and_then(|device| open_device(&device, pick, gate))
     {
@@ -573,6 +594,8 @@ fn open_device(
         .map_err(|e| CaptureError::Stream(e.to_string()))?;
     Ok(Opened {
         _stream: Some(stream),
+        #[cfg(target_os = "linux")]
+        _pulse: None,
         consumer,
         failed: health.failed,
         glitches: health.glitches,

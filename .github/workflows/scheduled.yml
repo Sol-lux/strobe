@@ -191,14 +191,14 @@ jobs:
           # Master's runs only (D853): a pull request's cache helps no other
           # branch, and takes room from the ones ci.yml restores.
           save-if: ${{ github.ref == 'refs/heads/master' }}
-      # strobe-io's MIDI layer links ALSA (midir), as on the Linux CI job.
-      - name: Install ALSA headers
+      # MIDI links ALSA and audio capture links libpulse, as on Linux CI.
+      - name: Install audio development libraries
         # The runner image lists Microsoft's package server too. Nothing here comes
         # from it, and when it answers 403 `apt-get update` fails the job.
         run: |
           sudo find /etc/apt/sources.list.d -type f -exec grep -q packages.microsoft.com {} \; -delete
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev pkg-config
+          sudo apt-get install -y libasound2-dev libpulse-dev pkg-config
       - name: Measure
         shell: bash
         env:
