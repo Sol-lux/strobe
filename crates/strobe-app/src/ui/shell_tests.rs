@@ -8205,6 +8205,45 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
 }
 
 #[test]
+fn a_list_on_the_reaction_card_shows_its_choice_whole() -> Result<()> {
+    // Side by side in a narrow column they read "Trian" and "1 ba".
+    for size in [(1366.0, 768.0), (1440.0, 1000.0), (1920.0, 1080.0)] {
+        let mut window = Drive::new();
+        window.size = size;
+        window.right_click("Speed")?;
+        window.click("React to the music")?;
+        window.choose("Do", "Step along")?;
+        for (when, cell, options) in [
+            (None, "Along", ["Logarithmic", "Exponential"]),
+            (Some("LFO"), "Shape", ["Random steps", "Triangle"]),
+            (None, "One turn", ["16 bars", "1 bar"]),
+        ] {
+            if let Some(when) = when {
+                window.choose("When", when)?;
+            }
+            for option in options {
+                window.choose(cell, option)?;
+                let drawn = window.drawn()?;
+                let list = named_bounds(&drawn, &[cell])
+                    .first()
+                    .map(|(_, rect)| *rect)
+                    .ok_or_else(|| anyhow::anyhow!("no list {cell:?}"))?;
+                let words = texts(&drawn)
+                    .into_iter()
+                    .find(|(_, text, rect)| text == option && list.contains(rect.center()))
+                    .map(|(_, _, rect)| rect)
+                    .ok_or_else(|| anyhow::anyhow!("{cell:?} does not read {option:?}"))?;
+                assert!(
+                    words.right() <= list.right() - 40.0,
+                    "{option:?} runs under the arrow of {cell:?} at {size:?}: {words} in {list}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn the_reaction_card_still_offers_all_its_rows_did() -> Result<()> {
     use strobe_scene::control::react::{Band, Event, Follow, Rate, Shape, Source};
     // Every choice of the rows the card replaced (D1224), so that none is

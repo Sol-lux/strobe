@@ -342,8 +342,9 @@ pub fn editor(
     ask
 }
 
-/// The least width a cell of the card is readable at, in points.
-const CELL: f32 = 184.0;
+/// The least width a cell of the card is readable at, in points: a list's
+/// name beside its longest option, "Random steps".
+const CELL: f32 = 232.0;
 
 /// The drawing's width, in points.
 const DRAWING: f32 = 88.0;
@@ -1203,9 +1204,9 @@ mod tests {
     #[test]
     fn cells_fill_a_line_and_none_is_left_alone() {
         assert_eq!(to_a_line(4, 1000.0), 4, "all on one line");
-        assert_eq!(to_a_line(4, 600.0), 2, "three would leave one alone");
-        assert_eq!(to_a_line(3, 600.0), 3);
-        assert_eq!(to_a_line(5, 600.0), 3);
+        assert_eq!(to_a_line(4, 720.0), 2, "three would leave one alone");
+        assert_eq!(to_a_line(3, 720.0), 3);
+        assert_eq!(to_a_line(5, 720.0), 3);
         assert_eq!(to_a_line(4, 100.0), 1, "a narrow column has one");
     }
 

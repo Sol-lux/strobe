@@ -2358,6 +2358,23 @@ Forty reactions are 0.005 % of a 60 fps frame. No frame allocates
 (`react::tests::a_frame_of_forty_reactions_allocates_nothing`), and none asks
 the driver anything. Not measured: the ThinkPad T480.
 
+## 2026-12-27: reactions that step along (D1358)
+
+The same bank and command as D1219 above, on an RX 580 and Ryzen 9 3900X
+desktop in use: before and after in turn, two runs each, the lowest of seven
+rounds, CPU time for one frame.
+
+| Reacting | Before, ns a frame | After, ns a frame |
+|---|---:|---:|
+| none | 172 / 170 | 170 / 168 |
+| 1 | 232 / 229 | 220 / 225 |
+| 40 | 1067 / 1067 | 1167 / 1168 |
+| 40, all stepping along | - | 2003 / 1946 |
+
+A bank with no reactions costs what it did. Forty stepping are 2 µs, 0.012 % of
+a 60 fps frame. Compare within this table only: D1219's runs were on another
+day. Not measured: the ThinkPad T480.
+
 ## 2026-12-23: palettes on the output (D1271)
 
 `strobe-bench --context window --gl native --size 1920x1080 --post` on an RX 580
