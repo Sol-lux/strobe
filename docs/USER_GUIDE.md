@@ -114,6 +114,8 @@ screen until you ask.
   last command) or another computer. An output that is minimised wakes no
   display by itself. Otherwise Windows' own power settings
   apply.
+- **Right-click the live preview** to keep the output window above every other
+  window, for a show run from one screen. It lasts until Strobe closes.
 - The window is Synesthesia's three columns. The **rail** on the left
   switches the main view: **Library** (the scene library, the default),
   **Controls** (the playing scene's controls at full size), **Import** (a

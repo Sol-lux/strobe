@@ -2083,6 +2083,7 @@ fn draw_core(
             output_visible: scenario.output_visible && !scenario.output_minimised,
             output_minimised: scenario.output_minimised,
             fullscreen: scenario.output_fullscreen,
+            output_on_top: false,
             maximized: false,
             gl_summary: "native | llvmpipe | 4.5 Mesa",
             audio: AudioPanel {
@@ -8056,6 +8057,25 @@ impl Drive {
             .iter()
             .any(|(_, text, _)| text == line))
     }
+}
+
+#[test]
+fn a_right_click_on_the_preview_offers_to_keep_the_output_on_top() -> Result<()> {
+    let mut window = Drive::new();
+    window.right_click("LIVE")?;
+    for line in ["Keep output on top", "Fullscreen output", "Hide output"] {
+        assert!(window.has(line)?, "the menu offers {line:?}");
+    }
+    window.click("Keep output on top")?;
+    assert!(!window.has("Keep output on top")?, "a choice closes it");
+    assert!(
+        window
+            .drawn()?
+            .all_actions
+            .contains(&Action::SetOutputOnTop(true)),
+        "and asks for it"
+    );
+    Ok(())
 }
 
 #[test]
