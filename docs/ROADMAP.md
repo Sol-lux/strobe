@@ -19,6 +19,11 @@ which backend proved a claim.
 
 ### Implemented and integrated
 
+Reaction cards offer linear, exponential and logarithmic response curves for
+Follow, hits and events, including on narrow cards; existing reactions stay
+linear (D1364). *Step along* is offered only on controls that wrap, by name
+(D1365). Next: verify the interaction on the owner's live setup.
+
 | Area | What exists | Verified on |
 |---|---|---|
 | Workspace | Conventions as tests, pinned toolchain and actions, `cargo xtask ci` lanes that CI runs strictly behind one `ci-ok` check (D533), `cargo xtask changelog \| credits \| decisions \| bench \| symbolicate \| brand \| package \| rc`, release workflow (D50-D59) with third-party notices (D491), gated on CI over the tagged commit (D521); the script-aware corpus gate with baseline frames (D534), a nextest pilot and build timings (D535), one native-dependency pin read by the build, SBOM and `--diagnose`, weekly scheduled checks and Nix on the pinned toolchain (D536), the package checked on every pull request and a T480 release-candidate harness (D537), crate-graph rules, `unsafe_code` and rustdoc as errors, and script lint (D541), property tests and a decisions index by crate (D539); a static C runtime, imports and the loaded ANGLE checked, and a release candidate passing the harness on the T480 (D544); shipping keeps fat LTO and the sccache trial is dropped (D545); master's ruleset requires `ci-ok` alone (D533); what is left is backlog D-07; CI cut for pull requests (2026-12-10): one run per push, nextest on Linux and Windows, the release package only when its inputs change (D850), the decisions index written on demand instead of committed (D851), caches saved by master only (D853), line-table debug info and a sharded, optimised auto-control test (D854), master's runs never cancelled so they save the caches (D855) | CI; the v0.1.0 and v0.2.0 tags (2026-10-14, D270; 2026-10-26); D521's gated release path end to end on the mirror (v0.2.1, 2026-11-04, D544); the T480 release-candidate harness (2026-11-04) |

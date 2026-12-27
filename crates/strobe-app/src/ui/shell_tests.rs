@@ -2316,6 +2316,9 @@ fn draw_core(
         reactions: bank
             .reactions()
             .filter_map(|(index, reaction)| Some((bank.defs().get(index)?.name.clone(), *reaction)))
+            .chain(meta_bank.reactions().filter_map(|(index, reaction)| {
+                Some((meta_bank.defs().get(index)?.name.clone(), *reaction))
+            }))
             .collect(),
         ctx,
         actions,
@@ -8151,6 +8154,37 @@ impl Drive {
         self.click(option)
     }
 
+    /// Brings the row called `line` into sight with the wheel.
+    fn show(&mut self, line: &str) -> Result<()> {
+        // Above the macro strip, which has names of its own.
+        let low = (self.size.1 - 150.0).min(850.0);
+        for _ in 0..8 {
+            let seen = self
+                .texts()?
+                .iter()
+                .any(|(_, text, rect)| text == line && rect.top() > 60.0 && rect.bottom() < low);
+            if seen {
+                return Ok(());
+            }
+            let middle = egui::pos2(self.size.0 / 2.0, self.size.1 / 2.0);
+            self.frames.push(vec![egui::Event::PointerMoved(middle)]);
+            self.frames.push(vec![egui::Event::MouseWheel {
+                source: egui::MouseWheelSource::Unknown,
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, -300.0),
+                phase: egui::TouchPhase::Move,
+                modifiers: egui::Modifiers::NONE,
+            }]);
+            self.settle();
+        }
+        Err(anyhow::anyhow!("{line:?} does not come into sight"))
+    }
+
+    /// Lets a scroll come to rest, so that a click does not chase it.
+    fn settle(&mut self) {
+        self.frames.extend(vec![Vec::new(); 30]);
+    }
+
     fn key(&mut self, key: egui::Key) {
         self.then(tap(key));
     }
@@ -8282,11 +8316,147 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
 }
 
 #[test]
+fn a_follow_reaction_offers_response_curves() -> Result<()> {
+    use strobe_scene::control::react::Curve;
+    let mut window = Drive::new();
+    window.right_click("Speed")?;
+    window.click("React to the music")?;
+    window.choose("Do", "Follow")?;
+    let drawing = window
+        .named("Shape of the movement")?
+        .ok_or_else(|| anyhow::anyhow!("no drawing"))?;
+    window.then(right_click_at(drawing));
+    window.click("Logarithmic")?;
+    assert_eq!(
+        window.drawn()?.reactions.first().map(|(_, r)| r.curve),
+        Some(Curve::Logarithmic),
+        "follow stores the selected response curve"
+    );
+    Ok(())
+}
+
+#[test]
+fn every_reaction_drawing_opens_a_menu() -> Result<()> {
+    each_drawing_opens_a_menu(Drive::SIZE)
+}
+
+#[test]
+fn every_reaction_drawing_opens_a_menu_on_a_narrow_card() -> Result<()> {
+    each_drawing_opens_a_menu(NARROW)
+}
+
+/// Clicks the drawing in everything a reaction can do, with each button.
+fn each_drawing_opens_a_menu(size: (f32, f32)) -> Result<()> {
+    const CURVES: &[&str] = &["Linear", "Exponential", "Logarithmic"];
+    const STEPS: &[&str] = &["Ramp", "Exponential", "Logarithmic", "Triangle", "Sine"];
+    const WAVES: &[&str] = &["Sine", "Triangle", "Ramp up", "Square", "Random drift"];
+    let modes = [
+        ("Speed", "Bass", "Fall back", CURVES),
+        ("Hue", "Bass", "Step along", STEPS),
+        ("Speed", "Bass", "Follow", CURVES),
+        ("Speed", "Beat", "Fall back", CURVES),
+        ("Hue", "Beat", "Step along", STEPS),
+        ("Speed", "LFO", "One way", WAVES),
+        ("Speed", "LFO", "Both ways", WAVES),
+        ("FLASH", "Bass", "Press", CURVES),
+        ("FLASH", "Bass", "Press when loud", CURVES),
+        ("FLASH", "Beat", "Press", CURVES),
+        ("FLASH", "LFO", "One way", WAVES),
+    ];
+    for (line, when, does, offered) in modes {
+        let what = format!("{line}, {when}, {does} at {size:?}");
+        let mut window = Drive {
+            size,
+            ..Drive::new()
+        };
+        // On its own: a small window lays a drawer over the other panes.
+        window.scenario.panes = &[Pane::Controls];
+        window.show(line)?;
+        window.right_click(line)?;
+        window.click("React to the music")?;
+        window.settle();
+        if when != "Bass" {
+            window.choose("When", when)?;
+        }
+        // Chosen from the start: a click on it would only open a narrow
+        // card's list, which lies over the drawing.
+        if !["Fall back", "Press", "One way"].contains(&does) {
+            window.choose("Do", does)?;
+        }
+        window.settle();
+        let right: fn(egui::Pos2) -> Vec<Vec<egui::Event>> = right_click_at;
+        for (click, events) in [("right", right), ("plain", click_at)] {
+            let drawing = window
+                .named("Shape of the movement")?
+                .ok_or_else(|| anyhow::anyhow!("no drawing: {what}"))?;
+            let before = menu_items(&window)?;
+            assert!(before.is_empty(), "{what}: open already: {before:?}");
+            window.then(events(drawing));
+            let items = menu_items(&window)?;
+            for name in offered {
+                assert!(
+                    items.iter().any(|item| item == name),
+                    "{what}: a {click} click offers {name:?}: {items:?}"
+                );
+            }
+            window.key(egui::Key::Escape);
+        }
+    }
+    Ok(())
+}
+
+/// A window whose reaction card has no room for the drawing beside its lists.
+const NARROW: (f32, f32) = (300.0, 1000.0);
+
+/// The lines of the menu that is open; none when none is.
+fn menu_items(window: &Drive) -> Result<Vec<String>> {
+    let drawn = window.drawn()?;
+    let nodes = drawn.tree.iter().flat_map(|tree| tree.nodes.iter());
+    Ok(nodes
+        .filter(|(_, node)| node.role() == egui::accesskit::Role::MenuItem)
+        .filter_map(|(_, node)| node.label().map(str::to_owned))
+        .collect())
+}
+
+#[test]
+fn output_brightness_follow_offers_response_curves() -> Result<()> {
+    use strobe_scene::control::react::Curve;
+    let mut window = Drive::new();
+    if !window.has("Brightness")? {
+        window.click("Output controls")?;
+    }
+    window.right_click("Brightness")?;
+    window.click("React to the music")?;
+    window.choose("Do", "Follow")?;
+    let drawing = window
+        .named("Shape of the movement")?
+        .ok_or_else(|| anyhow::anyhow!("no brightness reaction drawing"))?;
+    window.then(right_click_at(drawing));
+    window.click("Exponential")?;
+    assert!(
+        window.drawn()?.reactions.iter().any(|(name, reaction)| {
+            name == "brightness" && reaction.curve == Curve::Exponential
+        }),
+        "the output brightness reaction stores the selected curve"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
     use strobe_scene::control::react::{Event, Rate, Shape, Source, Steps};
     let mut window = Drive::new();
     window.right_click("Speed")?;
     window.click("React to the music")?;
+    assert!(
+        !window.has("Step along")?,
+        "a speed is not the same at both ends"
+    );
+    let mut window = Drive::new();
+    window.show("Hue")?;
+    window.right_click("Hue")?;
+    window.click("React to the music")?;
+    window.settle();
     window.choose("Do", "Step along")?;
     for line in ["Along", "Steps a turn", "Glide", "Amount", "Try it"] {
         assert!(window.has(line)?, "stepping has {line:?}");
@@ -8303,10 +8473,10 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
     assert_eq!(
         on,
         Some(Steps {
-            shape: Shape::Triangle,
+            shape: Shape::RampUp,
             count: 16
         }),
-        "a control that is no hue comes back the way it went"
+        "a hue goes on from the other end"
     );
     window.choose("When", "Beat")?;
     assert_eq!(
@@ -8330,9 +8500,9 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
                 shape: Shape::Exponential,
                 count: 16
             }),
-            1.0
+            0.5
         )),
-        "a curved ramp, over the whole range"
+        "a curved ramp, once round the colours"
     );
     window.choose("When", "LFO")?;
     let drawing = window
@@ -8365,8 +8535,10 @@ fn a_list_on_the_reaction_card_shows_its_choice_whole() -> Result<()> {
     for size in [(1366.0, 768.0), (1440.0, 1000.0), (1920.0, 1080.0)] {
         let mut window = Drive::new();
         window.size = size;
-        window.right_click("Speed")?;
+        window.show("Hue")?;
+        window.right_click("Hue")?;
         window.click("React to the music")?;
+        window.settle();
         window.choose("Do", "Step along")?;
         for (when, cell, options) in [
             (None, "Along", ["Logarithmic", "Exponential"]),
@@ -9111,15 +9283,18 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
             Drive::SIZE,
             &dir.join(format!("react-editor-{line}.png")),
         )?;
-        if line != "Centre" {
-            window.choose("Do", "Step along")?;
-            shoot(
-                &mut window.fresh()?,
-                Drive::SIZE,
-                &dir.join(format!("react-steps-{line}.png")),
-            )?;
-        }
     }
+    let mut window = Drive::new();
+    window.show("Hue")?;
+    window.right_click("Hue")?;
+    window.click("React to the music")?;
+    window.settle();
+    window.choose("Do", "Step along")?;
+    shoot(
+        &mut window.fresh()?,
+        Drive::SIZE,
+        &dir.join("react-steps-Hue.png"),
+    )?;
     let mut window = Drive::new();
     let card = on_card(&window, "Speed")?;
     window.then(right_click_at(card));

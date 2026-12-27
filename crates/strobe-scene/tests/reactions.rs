@@ -105,8 +105,109 @@ fn reaction(source: Source, attack: f32, release: f32, amount: f32) -> Reaction 
         release,
         amount,
         axes: Axes::Both,
+        curve: Default::default(),
         step: None,
     }
+}
+
+#[test]
+fn response_curves_shape_follow_and_survive_serialization() -> Result<()> {
+    use strobe_scene::control::react::Curve;
+    let source = Source::Band {
+        band: Band::Bass,
+        follow: Follow::Level,
+    };
+    let mut outputs = Vec::new();
+    for curve in [Curve::Exponential, Curve::Linear, Curve::Logarithmic] {
+        let mut bank = bank(&[r#"{ "NAME": "level", "TYPE": "slider", "DEFAULT": 0 }"#])?;
+        let mut setting = reaction(source, 0.0, 0.0, 1.0);
+        setting.curve = curve;
+        let encoded = serde_json::to_string(&setting)?;
+        let restored: Reaction = serde_json::from_str(&encoded)?;
+        assert_eq!(restored, setting, "curve survives a round trip");
+        bank.set_reaction(0, restored);
+        let signals = Signals {
+            levels: [0.5; Band::COUNT],
+            ..Signals::SILENT
+        };
+        bank.tick_with(1.0 / 60.0, 1.0, &signals);
+        outputs.push(out(&bank, 0));
+    }
+    assert!(
+        outputs[0] < outputs[1] && outputs[1] < outputs[2],
+        "curves change the live response: {outputs:?}"
+    );
+    let old = r#"{"on":"band","band":"bass","follow":"level","amount":1.0}"#;
+    let restored: Reaction = serde_json::from_str(old)?;
+    assert_eq!(
+        restored.curve,
+        Curve::Linear,
+        "older reactions remain linear"
+    );
+    for curve in [Curve::Linear, Curve::Exponential, Curve::Logarithmic] {
+        for x in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            assert!(
+                (curve.input(curve.at(x)) - x).abs() < 0.000_01,
+                "the graph dot follows {curve:?} at {x}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn response_curves_reach_each_kind_of_control() -> Result<()> {
+    use strobe_scene::control::react::Curve;
+    let controls = [
+        r#"{ "NAME": "slider", "TYPE": "slider", "DEFAULT": 0 }"#,
+        r#"{ "NAME": "knob", "TYPE": "knob", "DEFAULT": 0 }"#,
+        r#"{ "NAME": "pad", "TYPE": "xy", "DEFAULT": [0, 0] }"#,
+        r#"{ "NAME": "color", "TYPE": "color", "DEFAULT": [0, 0, 0] }"#,
+        r#"{ "NAME": "toggle_test", "TYPE": "toggle", "DEFAULT": 0 }"#,
+        r#"{ "NAME": "choice", "TYPE": "dropdown", "LABELS": ["a", "b", "c"], "VALUES": [0, 1, 2] }"#,
+        r#"{ "NAME": "bang", "TYPE": "bang counter" }"#,
+    ];
+    for follow in [Follow::Hits, Follow::Level] {
+        let mut outputs = Vec::new();
+        for curve in [Curve::Exponential, Curve::Logarithmic] {
+            let mut bank = bank(&controls)?;
+            for index in 0..controls.len() {
+                let mut setting = reaction(
+                    Source::Band {
+                        band: Band::Bass,
+                        follow,
+                    },
+                    0.0,
+                    0.0,
+                    1.0,
+                );
+                // Bangs use amount as a threshold, rather than a displacement.
+                if index == controls.len() - 1 {
+                    setting.amount = 0.5;
+                }
+                setting.curve = curve;
+                bank.set_reaction(index, setting);
+            }
+            let signals = Signals {
+                hits: [0.5; Band::COUNT],
+                levels: [0.5; Band::COUNT],
+                ..Signals::SILENT
+            };
+            bank.tick_with(1.0 / 60.0, 1.0, &signals);
+            outputs.push(
+                (0..controls.len())
+                    .map(|i| out(&bank, i))
+                    .collect::<Vec<_>>(),
+            );
+        }
+        for (index, control) in controls.iter().enumerate() {
+            assert!(
+                outputs[0][index] < outputs[1][index],
+                "{follow:?} curve reaches {control}: {outputs:?}"
+            );
+        }
+    }
+    Ok(())
 }
 
 #[test]
