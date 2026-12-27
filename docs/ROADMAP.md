@@ -126,7 +126,9 @@ which backend proved a claim.
 - **Any control reacts (D1219 to D1224, 2026-12-23).** Right-click a control and
   it moves with a band, an event (beat, downbeat, drop, breakdown, new song) or an LFO, with
   attack, release and amount, round the value the operator set, which nothing
-  else ever sees move. Saved in presets. Forty reacting controls cost 0.8
+  else ever sees move. A hit or an event can also push it one step along and leave
+  it there, a hue a little further round on each beat (D1358, D1359, 2026-12-27,
+  lnorton89/strobe#470). Saved in presets. Forty reacting controls cost 0.8
   microseconds a frame on the RX 580 desktop and none costs nothing. Verified there with
   synthetic audio through the real window, and in both GL dialects on Mesa.
   Left: a listen with real music, the remotes, a reaction per cue (U-35).

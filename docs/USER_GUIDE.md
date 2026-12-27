@@ -273,7 +273,7 @@ with the bass at once, and its settings open under the row:
   it as far as the band is loud. An LFO moves *One way* from your value or *Both
   ways*.
 - The drawing beside them shows the movement, with a dot where it is now;
-  right-click it to choose another shape. *Try it*
+  click it to choose another shape. *Try it*
   shows a drop without waiting for one.
 
 Under them are the settings of what you chose:

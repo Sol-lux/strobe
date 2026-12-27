@@ -884,7 +884,12 @@ impl Slot {
     /// `lead` seconds before the end of it. A step takes the attack.
     fn walk(&mut self, steps: Steps, times: i64, lead: f32, dt: f32) {
         self.glide(dt - lead);
-        self.to += times as f64 / f64::from(steps.count.max(1));
+        if times > 0 {
+            // To a whole step: sixths added up end just short of the turn,
+            // where a ramp is at its top and not back at its start.
+            let count = f64::from(steps.count.max(1));
+            self.to = ((self.to * count).round() + times as f64) / count;
+        }
         self.glide(lead);
         // Both together, so a step under way over the end is not undone.
         let whole = self.at.floor();

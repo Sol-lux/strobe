@@ -8128,7 +8128,7 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
 
 #[test]
 fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
-    use strobe_scene::control::react::{Event, Shape, Source, Steps};
+    use strobe_scene::control::react::{Event, Rate, Shape, Source, Steps};
     let mut window = Drive::new();
     window.right_click("Speed")?;
     window.click("React to the music")?;
@@ -8186,6 +8186,20 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
     window.then(right_click_at(drawing));
     assert!(window.has("Random drift")?, "an LFO has every shape");
     window.key(egui::Key::Escape);
+    assert!(!window.has("Random drift")?, "Esc closes them");
+    window.then(click_at(drawing));
+    assert!(window.has("Random drift")?, "a plain click has them too");
+    window.click("Random drift")?;
+    assert!(!window.has("Random steps")?, "a choice closes them");
+    assert_eq!(
+        step(&mut window)?.map(|(source, _)| source),
+        Some(Source::Lfo {
+            shape: Shape::Drift,
+            rate: Rate::Beats(4.0),
+            both: false
+        }),
+        "and is taken"
+    );
     assert!(!window.has("Step along")?, "an LFO has no moments");
     Ok(())
 }
