@@ -8022,6 +8022,15 @@ impl Drive {
         Ok(())
     }
 
+    /// Chooses `option` in the reaction card's `cell`, opening its list if
+    /// the options are not side by side.
+    fn choose(&mut self, cell: &str, option: &str) -> Result<()> {
+        if !self.has(option)? {
+            self.click_named(cell)?;
+        }
+        self.click(option)
+    }
+
     fn key(&mut self, key: egui::Key) {
         self.then(tap(key));
     }
@@ -8086,14 +8095,12 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
         "it moves on the bass at once"
     );
     assert!(reaction.amount.abs() >= 0.5, "far enough to be seen");
-    for line in ["React to", "Moves with", "Attack", "Release", "Amount"] {
+    for line in ["When", "Do", "Attack", "Release", "Amount"] {
         assert!(window.has(line)?, "the editor has {line:?} under the row");
     }
 
-    window.click("Event")?;
-    // Five events are a list in a column this wide; it opens on Beat.
-    window.click("Beat")?;
-    window.click("Drop")?;
+    window.choose("React to", "Event")?;
+    window.choose("When", "Drop")?;
     let source = window.drawn()?.reactions.first().map(|(_, r)| r.source);
     assert_eq!(
         source,
@@ -8117,6 +8124,166 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
     window.click("Stop reacting")?;
     assert!(window.drawn()?.reactions.is_empty(), "one click ends it");
     assert!(!window.has("Attack")?, "and closes the editor");
+    Ok(())
+}
+
+#[test]
+fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
+    use strobe_scene::control::react::{Event, Shape, Source, Steps};
+    let mut window = Drive::new();
+    window.right_click("Speed")?;
+    window.click("React to the music")?;
+    window.choose("Do", "Step along")?;
+    for line in ["Along", "Steps a turn", "Glide", "Amount", "Try it"] {
+        assert!(window.has(line)?, "stepping has {line:?}");
+    }
+    assert!(!window.has("Release")?, "it does not fall back");
+    let step = |window: &mut Drive| -> Result<_> {
+        Ok(window
+            .drawn()?
+            .reactions
+            .first()
+            .map(|(_, r)| (r.source, r.step)))
+    };
+    let on = step(&mut window)?.and_then(|(_, step)| step);
+    assert_eq!(
+        on,
+        Some(Steps {
+            shape: Shape::Triangle,
+            count: 16
+        }),
+        "a control that is no hue comes back the way it went"
+    );
+    window.choose("React to", "Event")?;
+    assert_eq!(
+        step(&mut window)?,
+        Some((Source::Event { event: Event::Beat }, on)),
+        "what sets it off is changed by itself"
+    );
+    // The drawing's own menu has the shapes that can be stepped along.
+    let drawing = window
+        .named("Shape of the movement")?
+        .ok_or_else(|| anyhow::anyhow!("no drawing"))?;
+    window.then(right_click_at(drawing));
+    assert!(!window.has("Square")?, "a square has no steps to go along");
+    window.click("Exponential")?;
+    let drawn = window.drawn()?;
+    let stepped = drawn.reactions.first().map(|(_, r)| (r.step, r.amount));
+    assert_eq!(
+        stepped,
+        Some((
+            Some(Steps {
+                shape: Shape::Exponential,
+                count: 16
+            }),
+            1.0
+        )),
+        "a curved ramp, over the whole range"
+    );
+    window.choose("React to", "LFO")?;
+    let drawing = window
+        .named("Shape of the movement")?
+        .ok_or_else(|| anyhow::anyhow!("no drawing"))?;
+    window.then(right_click_at(drawing));
+    assert!(window.has("Random drift")?, "an LFO has every shape");
+    window.key(egui::Key::Escape);
+    assert!(!window.has("Step along")?, "an LFO has no moments");
+    Ok(())
+}
+
+#[test]
+fn the_reaction_card_still_offers_all_its_rows_did() -> Result<()> {
+    use strobe_scene::control::react::{Band, Event, Follow, Rate, Shape, Source};
+    // Every choice of the rows the card replaced (D1224), so that none is
+    // lost when it is laid out again (D1359).
+    fn source(window: &Drive) -> Result<Source> {
+        window
+            .drawn()?
+            .reactions
+            .first()
+            .map(|(_, reaction)| reaction.source)
+            .ok_or_else(|| anyhow::anyhow!("nothing reacts"))
+    }
+    let mut window = Drive::new();
+    window.right_click("Speed")?;
+    window.click("React to the music")?;
+    for kind in ["Band", "Event", "LFO"] {
+        assert!(window.has(kind)?, "{kind} is in sight, in no list");
+    }
+    for (name, band) in [
+        ("All", Band::All),
+        ("Mid", Band::Mid),
+        ("Mid-high", Band::MidHigh),
+        ("High", Band::High),
+        ("Window", Band::Window),
+        ("Bass", Band::Bass),
+    ] {
+        window.choose("When", name)?;
+        let follow = Follow::Hits;
+        assert_eq!(source(&window)?, Source::Band { band, follow }, "{name}");
+    }
+    window.choose("Do", "Follow")?;
+    let follow = Follow::Level;
+    let band = Band::Bass;
+    assert_eq!(source(&window)?, Source::Band { band, follow }, "loudness");
+    window.click("Event")?;
+    for (name, event) in [
+        ("Downbeat", Event::Downbeat),
+        ("Drop", Event::Drop),
+        ("Breakdown", Event::Breakdown),
+        ("New song", Event::Song),
+        ("Beat", Event::Beat),
+    ] {
+        window.choose("When", name)?;
+        assert_eq!(source(&window)?, Source::Event { event }, "{name}");
+    }
+    window.click("LFO")?;
+    let (mut shape, mut rate) = (Shape::Sine, Rate::Beats(4.0));
+    let both = false;
+    assert_eq!(source(&window)?, Source::Lfo { shape, rate, both });
+    for (name, next) in [
+        ("Triangle", Shape::Triangle),
+        ("Ramp up", Shape::RampUp),
+        ("Ramp down", Shape::RampDown),
+        ("Square", Shape::Square),
+        ("Random steps", Shape::Steps),
+        ("Random drift", Shape::Drift),
+        ("Sine", Shape::Sine),
+    ] {
+        window.choose("Shape", name)?;
+        shape = next;
+        assert_eq!(
+            source(&window)?,
+            Source::Lfo { shape, rate, both },
+            "{name}"
+        );
+    }
+    for (name, beats) in [
+        ("1 beat", 1.0),
+        ("2 beats", 2.0),
+        ("1 bar", 4.0),
+        ("2 bars", 8.0),
+        ("4 bars", 16.0),
+        ("8 bars", 32.0),
+        ("16 bars", 64.0),
+    ] {
+        window.choose("One turn", name)?;
+        rate = Rate::Beats(beats);
+        assert_eq!(
+            source(&window)?,
+            Source::Lfo { shape, rate, both },
+            "{name}"
+        );
+    }
+    window.choose("Do", "Both ways")?;
+    let both = true;
+    assert_eq!(source(&window)?, Source::Lfo { shape, rate, both });
+    window.choose("One turn", "Free")?;
+    for line in ["Speed", "Attack", "Release", "Amount"] {
+        assert!(window.has(line)?, "a free LFO has {line:?}");
+    }
+    let rate = Rate::Hz(0.5);
+    assert_eq!(source(&window)?, Source::Lfo { shape, rate, both });
     Ok(())
 }
 
@@ -8329,7 +8496,7 @@ fn every_kind_of_control_can_be_told_to_react_from_its_row() -> Result<()> {
             .map(|(name, _)| name.clone())
             .collect();
         assert_eq!(reacting, [name], "{line} reacts");
-        window.click("LFO")?;
+        window.choose("React to", "LFO")?;
         assert!(window.has("One turn")?, "{line}: an LFO has a speed");
         window.click("Stop reacting")?;
         assert!(
@@ -8689,7 +8856,7 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
         return Ok(());
     };
     let dir = PathBuf::from(dir);
-    for (line, source) in [("Speed", "Band"), ("Centre", "LFO"), ("Mode", "Event")] {
+    for (line, source) in [("Speed", "Bass"), ("Centre", "LFO"), ("Mode", "Event")] {
         let mut window = Drive::new();
         window.right_click(line)?;
         shoot(
@@ -8698,12 +8865,22 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
             &dir.join(format!("react-menu-{line}.png")),
         )?;
         window.click("React to the music")?;
-        window.click(source)?;
+        if source != "Bass" {
+            window.choose("React to", source)?;
+        }
         shoot(
             &mut window.drawn()?,
             Drive::SIZE,
             &dir.join(format!("react-editor-{line}.png")),
         )?;
+        if line != "Centre" {
+            window.choose("Do", "Step along")?;
+            shoot(
+                &mut window.drawn()?,
+                Drive::SIZE,
+                &dir.join(format!("react-steps-{line}.png")),
+            )?;
+        }
     }
     let mut window = Drive::new();
     let card = on_card(&window, "Speed")?;

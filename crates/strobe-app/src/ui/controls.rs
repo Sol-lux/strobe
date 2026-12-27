@@ -1962,9 +1962,28 @@ fn choice_in(
         .map(|(option, label)| (Some(option), *label))
         .collect();
     let mut choice = selected;
-    let picked = ui.put(slot, |ui: &mut Ui| {
-        widgets::select(ui, ("choice", name), name, &mut choice, &options, width)
-    });
+    // A select is a little taller than a dense row, by how much the density
+    // says: as tall as it was last drawn. Centred on the row and taking no
+    // room of its own, it leaves the rows beside and below in line.
+    let tall = egui::Id::unique("choice-select-height");
+    let drawn = ui.data(|data| data.get_temp::<f32>(tall));
+    let slot = Rect::from_center_size(
+        slot.center(),
+        Vec2::new(width, drawn.unwrap_or(slot.height())),
+    );
+    let mut over = ui.new_child(egui::UiBuilder::new().max_rect(slot));
+    let picked = widgets::select(
+        &mut over,
+        ("choice", name),
+        name,
+        &mut choice,
+        &options,
+        width,
+    );
+    if drawn != Some(picked.rect.height()) {
+        ui.data_mut(|data| data.insert_temp(tall, picked.rect.height()));
+    }
+    take_choice_focus(ui, &picked);
     if picked.changed() { choice } else { None }
 }
 
