@@ -10090,7 +10090,13 @@ impl Running {
                     // no longer takes it (D451).
                     self.awaited_monitor.cancel();
                     self.fullscreen_on.forget();
+                    let out_of_sight = !self.output_visible || self.out_window.minimised();
                     self.toggle_fullscreen();
+                    if out_of_sight && self.close_facts(false).output_fills_control_monitor {
+                        // Showing it gave the control window the focus, which
+                        // on one monitor put that over the output (D1356).
+                        self.stack.output.window().focus_window();
+                    }
                 }
                 Action::MoveToMonitor(index) => {
                     self.awaited_monitor.cancel();
