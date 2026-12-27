@@ -4633,10 +4633,11 @@ impl Running {
                     self.next_control = self.next_control.min(Instant::now() + CONTROL_PERIOD);
                 }
                 // The loop is drawing a starved window that is in view: a
-                // stray paint between two of its frames needs no third.
+                // stray paint before its next frame is due needs no frame of
+                // its own, least of all while the pacer slows them (D221).
                 let drawn = self.control_drive.driving()
                     && self.output_windowed()
-                    && self.last_control_draw.elapsed() < CONTROL_PERIOD;
+                    && Instant::now() < self.next_control;
                 if !drawn {
                     self.redraw_control(false);
                 }
