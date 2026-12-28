@@ -1,0 +1,94 @@
+{
+  "name": "Eliq",
+  "channels": {
+    "scene": true,
+    "meta": true
+  },
+  "scene": {
+    "churn": 35.992744,
+    "depth_hue": 0.5926829,
+    "dive": 0.20342848,
+    "drift": 0.62277514,
+    "echo": 0.0,
+    "eddy_glow": 1.5697068,
+    "fade": 0.61073804,
+    "haze": 0.9463414,
+    "hue": 0.046481006,
+    "pixel_size": 0.0,
+    "react": 1.8708893,
+    "relief": 0.38048777,
+    "supply": 0.90648556,
+    "swirl_size": 60.14727,
+    "twist": 0.6,
+    "warp": 0.34937775
+  },
+  "meta_format": 2,
+  "meta": {
+    "audio_speed": 0.5,
+    "brightness": 0.5171829,
+    "contrast": 0.51688343,
+    "fit_or_fill": 1.0,
+    "gamma": 0.63270545,
+    "high_color": [
+      0.8706,
+      0.502,
+      0.051
+    ],
+    "hor_mirror": 0.0,
+    "hue": 0.0,
+    "invert": 0.0,
+    "limit_colors": 0.0,
+    "low_color": [
+      0.3686,
+      0.0314,
+      0.0314
+    ],
+    "palette_amount": 1.0,
+    "reactivity": 0.69450533,
+    "saturation": 0.6172038,
+    "vert_mirror": 0.0
+  },
+  "palette": "none",
+  "reactions": {
+    "dive": {
+      "on": "band",
+      "band": "mid_high",
+      "follow": "level",
+      "attack": 0.030687978,
+      "release": 0.28118286,
+      "amount": 0.504965,
+      "curve": "logarithmic"
+    },
+    "hue": {
+      "on": "band",
+      "band": "bass",
+      "follow": "hits",
+      "attack": 0.15,
+      "release": 0.25,
+      "amount": 1.0,
+      "step": "ramp_up",
+      "steps": 20
+    },
+    "twist": {
+      "on": "band",
+      "band": "bass",
+      "follow": "level",
+      "attack": 0.05,
+      "release": 0.4,
+      "amount": 0.34129012,
+      "curve": "logarithmic"
+    }
+  },
+  "meta_reactions": {
+    "brightness": {
+      "on": "lfo",
+      "shape": "sine",
+      "rate": {
+        "beats": 4.0
+      },
+      "attack": 0.0,
+      "release": 0.0,
+      "amount": -0.10127844
+    }
+  }
+}

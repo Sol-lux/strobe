@@ -3,18 +3,74 @@
   "IMAGE_PATH": "thumbnail.jpg",
   "CREDIT": "Sol Lux Lucid",
   "LICENSE": "MIT",
-  "DESCRIPTION": "Silver-mint aether from the game ESCHA, stirred by a swirl that never piles it up. Bass speeds the swirl, each kick drops in a new blob, highs light the sparkle, and each bass hit turns the colours one step further round the wheel.",
+  "DESCRIPTION": "Silver-mint aether from the game ESCHA, stirred by a swirl that never piles it up. You fly into it: a warping feedback zoom carries old layers past you, over threads that stand up as solid relief, and two mirrors can fold it into a kaleidoscope. Bass speeds the swirl, each kick drops in a new blob, highs light the sparkle, and each bass hit turns the colours one step further round the wheel.",
   "PASSES": [
     {
-      "TARGET": "aether",
-      "WIDTH": 1280,
-      "HEIGHT": 720,
+      "TARGET": "clock",
+      "WIDTH": 4,
+      "HEIGHT": 1,
       "FLOAT": true,
       "FULL_PRECISION": true,
       "FIXED_SIZE": true,
       "DOUBLE_BUFFER": true,
       "WRAP": "clamp",
+      "FILTER": "nearest"
+    },
+    {
+      "TARGET": "hills",
+      "WIDTH": 256,
+      "HEIGHT": 256,
+      "FLOAT": true,
+      "FIXED_SIZE": true,
+      "WRAP": "repeat",
       "FILTER": "linear"
+    },
+    {
+      "TARGET": "flow",
+      "WIDTH": 320,
+      "HEIGHT": 180,
+      "FLOAT": true,
+      "FIXED_SIZE": true,
+      "WRAP": "clamp",
+      "FILTER": "linear"
+    },
+    {
+      "TARGET": "cores",
+      "WIDTH": 320,
+      "HEIGHT": 180,
+      "FLOAT": true,
+      "FIXED_SIZE": true,
+      "WRAP": "clamp",
+      "FILTER": "linear"
+    },
+    {
+      "TARGET": "aether",
+      "WIDTH": 1280,
+      "HEIGHT": 720,
+      "FLOAT": true,
+      "FIXED_SIZE": true,
+      "DOUBLE_BUFFER": true,
+      "WRAP": "clamp",
+      "FILTER": "linear"
+    },
+    {
+      "TARGET": "echo_buf",
+      "WIDTH": 1280,
+      "HEIGHT": 720,
+      "FLOAT": true,
+      "FIXED_SIZE": true,
+      "DOUBLE_BUFFER": true,
+      "WRAP": "clamp",
+      "FILTER": "linear"
+    },
+    {
+      "TARGET": "ground",
+      "WIDTH": 640,
+      "HEIGHT": 360,
+      "FLOAT": true,
+      "FIXED_SIZE": true,
+      "WRAP": "clamp",
+      "FILTER": "nearest"
     }
   ],
   "CONTROLS": [
@@ -35,6 +91,78 @@
       "DEFAULT": 34.0,
       "DESCRIPTION": "Size of the eddies, in cells.",
       "UI_GROUP": "motion"
+    },
+    {
+      "NAME": "dive",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 1.0,
+      "DEFAULT": 0.25,
+      "DESCRIPTION": "Zoom in: how fast you fly into the aether. Kicks push it. 0 stays put.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "echo",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 2.0,
+      "DEFAULT": 0.8,
+      "DESCRIPTION": "Feedback: how long old layers hang in the air as they come past you. 0 is none.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "warp",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 2.0,
+      "DEFAULT": 0.7,
+      "DESCRIPTION": "How much the old layers bend and melt.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "twist",
+      "TYPE": "slider smooth",
+      "MIN": -0.6,
+      "MAX": 0.6,
+      "DEFAULT": 0.06,
+      "DESCRIPTION": "Turn as you fly, either way. 0 flies straight.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "relief",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 2.0,
+      "DEFAULT": 1.0,
+      "DESCRIPTION": "How solid it is: threads stand up in perspective and cast shadows. 0 is flat.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "haze",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 1.0,
+      "DEFAULT": 0.7,
+      "DESCRIPTION": "How dark the far end is when diving.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "drift",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 1.0,
+      "DEFAULT": 0.6,
+      "DESCRIPTION": "How far the point you fly toward wanders. 0 keeps it in the middle.",
+      "UI_GROUP": "depth"
+    },
+    {
+      "NAME": "depth_hue",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 1.0,
+      "DEFAULT": 0.5,
+      "DESCRIPTION": "How far the colour turns as a layer comes nearer.",
+      "UI_GROUP": "depth"
     },
     {
       "NAME": "supply",
@@ -70,6 +198,15 @@
       "MAX": 2.0,
       "DEFAULT": 0.6,
       "DESCRIPTION": "Mint light on the threads inside each eddy.",
+      "UI_GROUP": "look"
+    },
+    {
+      "NAME": "mirror",
+      "TYPE": "slider smooth",
+      "MIN": 0.0,
+      "MAX": 170.0,
+      "DEFAULT": 0.0,
+      "DESCRIPTION": "Kaleidoscope: how far two mirrors close, in degrees. 0 is none, 90 folds it in four, 150 makes twelve wedges. Snaps to the even folds: 90, 120, 135, 144 and 150. More is lighter to run.",
       "UI_GROUP": "look"
     },
     {
