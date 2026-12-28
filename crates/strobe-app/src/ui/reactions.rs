@@ -29,8 +29,8 @@ use crate::icon::Icon;
 use crate::palette::Palette;
 use egui::Ui;
 use strobe_scene::control::react::{
-    Axes, Band, Event, FASTEST, Follow, MAX_ATTACK, MAX_RELEASE, Rate, SLOWEST, Shape, Source,
-    Steps,
+    Axes, Band, Curve, Event, FASTEST, Follow, MAX_ATTACK, MAX_RELEASE, Rate, SLOWEST, Shape,
+    Source, Steps,
 };
 use strobe_scene::control::{ControlBank, ControlKind, Reaction};
 
@@ -266,7 +266,7 @@ pub fn editor(
         ui.push_id(("reaction", index), |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = SPACE_XS;
-            let whole = (is_hue(&def.name), whole_turn(bank, &def.name));
+            let whole = (wraps(&def.name), whole_turn(bank, &def.name));
             let now = Now {
                 value: bank.reaction_value(index).unwrap_or(0.0),
                 place: bank.reaction_place(index).unwrap_or(0.0),
@@ -366,12 +366,14 @@ impl When {
         }
     }
 
-    /// Every one, in the order offered. The LFO is first: last of twelve, it
-    /// was taken for removed (D1359).
+    /// Every one, in the order offered: the bands, the events, the LFO, as
+    /// before they were one list (D1372).
     fn all() -> Vec<Self> {
-        std::iter::once(Self::Lfo)
-            .chain(Band::ALL.into_iter().map(Self::Band))
+        Band::ALL
+            .into_iter()
+            .map(Self::Band)
             .chain(Event::ALL.into_iter().map(Self::Event))
+            .chain(std::iter::once(Self::Lfo))
             .collect()
     }
 
@@ -422,14 +424,15 @@ impl Does {
         }
     }
 
-    /// What `source` can do to a control of `kind`.
-    fn offered(source: Source, kind: ControlKind) -> Vec<Self> {
-        let mut all = match source {
+    /// What `reaction` can be made to do to a control of `kind`. Stepping along
+    /// is for one that `wraps` (D1372), and stays offered where it is in use.
+    fn offered(reaction: &Reaction, kind: ControlKind, wraps: bool) -> Vec<Self> {
+        let mut all = match reaction.source {
             Source::Band { .. } => vec![Self::FallBack, Self::StepAlong, Self::Follow],
             Source::Event { .. } => vec![Self::FallBack, Self::StepAlong],
             Source::Lfo { .. } => vec![Self::OneWay, Self::BothWays],
         };
-        if !can_step(kind) {
+        if reaction.step.is_none() && !(wraps && can_step(kind)) {
             all.retain(|does| *does != Self::StepAlong);
         }
         all
@@ -503,6 +506,15 @@ fn sentence_line(
             drawing(ui, theme, reaction, (now, whole.1), size);
         }
     });
+    if !beside {
+        drawing(
+            ui,
+            theme,
+            reaction,
+            (now, whole.1),
+            egui::vec2(ui.available_width(), height),
+        );
+    }
 }
 
 /// What sets it off: everything there is, in one list.
@@ -515,9 +527,11 @@ fn when_cell(ui: &mut Ui, theme: &Palette, reaction: &mut Reaction, scale: Scale
         theme,
         (
             "When",
-            "An LFO, which is a steady movement of its own; a band of the sound the scenes hear; \
-             or something that happens in the music. Window is the band set in Settings, Audio. \
-             Bars start where the music's do once Strobe is sure of them",
+            "A band of the sound, something that happens in the music, or an LFO, which is a \
+             steady movement of its own. The bands are the same the scenes hear, after \
+             Reactivity and the audio delay; Window is your own, set in Settings, Audio. Bars \
+             start where the music's do once Strobe is sure of them, and on every fourth beat \
+             until then",
         ),
         &names,
         all.iter().position(|when| *when == now),
@@ -557,7 +571,7 @@ fn does_cell(
     (kind, (hue, whole)): (ControlKind, (bool, f32)),
     scale: Scale,
 ) {
-    let all = Does::offered(reaction.source, kind);
+    let all = Does::offered(reaction, kind, hue);
     let names: Vec<&str> = all.iter().map(|does| does.name(kind)).collect();
     let now = Does::of(reaction);
     let Some(does) = pick(
@@ -708,7 +722,8 @@ fn cells<T>(ui: &mut Ui, items: &[T], mut draw: impl FnMut(&mut Ui, &T)) {
 /// The movement as a line, and a dot where it is now. An envelope and a
 /// level have no place in a turn, so their dot is where the line is as high.
 ///
-/// Where there are shapes to choose from, a click on it offers them.
+/// A click on it always offers something: the shapes of an LFO or of
+/// stepping along, and the response curves of everything else (D1371).
 fn drawing(
     ui: &mut Ui,
     theme: &Palette,
@@ -717,23 +732,20 @@ fn drawing(
     size: egui::Vec2,
 ) {
     let offered = shapes(reaction);
-    let sense = if offered.is_empty() {
-        egui::Sense::hover()
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    if offered.is_empty() {
+        curve_menu(&response, reaction);
     } else {
-        egui::Sense::click()
-    };
-    let (rect, response) = ui.allocate_exact_size(size, sense);
-    if !offered.is_empty() {
         shape_menu(&response, reaction, offered, whole);
-        widgets::accessible(
-            ui,
-            &response,
-            egui::Role::Button,
-            "Shape of the movement",
-            None,
-            egui::CornerRadius::same(theme::radius()),
-        );
     }
+    widgets::accessible(
+        ui,
+        &response,
+        egui::Role::Button,
+        "Shape of the movement",
+        None,
+        egui::CornerRadius::same(theme::radius()),
+    );
     let painter = ui.painter_at(rect);
     painter.rect_filled(
         rect,
@@ -777,28 +789,79 @@ fn drawing(
             ..
         }
     ) {
-        painter.line_segment([at(0.0, 0.0), at(1.0, 1.0)], quiet);
-        at(now.value, now.value)
-    } else {
-        // Up over a fifth of the width, then down as the release falls.
-        let mut line = vec![at(0.0, 0.0), at(0.2, 1.0)];
-        line.extend((1..=24_u8).map(|i| {
-            let t = f32::from(i) / 24.0;
-            at(0.2 + 0.8 * t, (-4.0 * t).exp())
-        }));
+        // Response curve: horizontal is the smoothed input, vertical its output.
+        let line = (0..=32_u8)
+            .map(|i| {
+                let x = f32::from(i) / 32.0;
+                at(x, reaction.curve.at(x))
+            })
+            .collect();
         painter.add(egui::Shape::line(line, quiet));
-        let fallen = -now.value.clamp(0.018, 1.0).ln() / 4.0;
-        at(0.2 + 0.8 * fallen, now.value)
+        // The runtime reports the shaped value; invert only for the dot.
+        at(reaction.curve.input(now.value), now.value)
+    } else {
+        // 24 points down the fall, as steep as the curve makes it.
+        let line = (0..=30_u8)
+            .map(|i| {
+                let x = f32::from(i) / 30.0;
+                at(x, envelope(reaction.curve, x))
+            })
+            .collect();
+        painter.add(egui::Shape::line(line, quiet));
+        at(envelope_place(reaction.curve, now.value), now.value)
     };
     painter.circle_filled(dot, 3.5, theme::rgb(theme.accent));
     if response.has_focus() {
         // Again, over the drawing's own ground.
         widgets::focus_ring(ui, &response, egui::CornerRadius::same(theme::radius()));
     }
-    if !offered.is_empty() {
-        // Hung on the drawing for its tooltip; the menu above is the answer.
-        let _ = response.on_hover_text("Click to choose the shape");
+    // Hung on the drawing for its tooltip; the menu above is the answer.
+    let _ = response.on_hover_text("Click to choose the shape");
+}
+
+/// The share of the drawing's width a hit or an event is shown rising over.
+const RISE: f32 = 0.2;
+
+/// How high the drawing of a reaction that falls back is at `x`, `0..1`: up
+/// over [`RISE`], then down as the release falls, through `curve`.
+fn envelope(curve: Curve, x: f32) -> f32 {
+    curve.at(if x < RISE {
+        x / RISE
+    } else {
+        (-4.0 * (x - RISE) / (1.0 - RISE)).exp()
+    })
+}
+
+/// Where on its way down [`envelope`] is as high as `value`.
+fn envelope_place(curve: Curve, value: f32) -> f32 {
+    let fallen = -curve.input(value).clamp(0.018, 1.0).ln() / 4.0;
+    RISE + (1.0 - RISE) * fallen
+}
+
+/// The drawing's menu, on a click, Enter or a right click.
+fn drawing_menu(response: &egui::Response, add: impl FnOnce(&mut Ui)) {
+    if response.secondary_clicked() {
+        // As on everything else that has a menu.
+        egui::Popup::open_id(&response.ctx, egui::Popup::default_response_id(response));
     }
+    widgets::button_menu(response, add);
+}
+
+/// The drawing's menu where nothing is moved along: how the reaction answers.
+fn curve_menu(response: &egui::Response, reaction: &mut Reaction) {
+    drawing_menu(response, |ui| {
+        for (curve, name) in [
+            (Curve::Linear, "Linear"),
+            (Curve::Exponential, "Exponential"),
+            (Curve::Logarithmic, "Logarithmic"),
+        ] {
+            let mark = (reaction.curve == curve).then_some(Icon::Check);
+            if widgets::menu_item(ui, mark, name, true).clicked() {
+                reaction.curve = curve;
+                ui.close();
+            }
+        }
+    });
 }
 
 /// The shapes `reaction` can move along: every LFO's for an LFO, those that
@@ -821,11 +884,7 @@ fn shape_menu(response: &egui::Response, reaction: &mut Reaction, offered: &[Sha
         Source::Band { .. } | Source::Event { .. } => reaction.step.map(|step| step.shape),
     };
     let mut chosen = None;
-    if response.secondary_clicked() {
-        // As on everything else that has a menu.
-        egui::Popup::open_id(&response.ctx, egui::Popup::default_response_id(response));
-    }
-    widgets::button_menu(response, |ui| {
+    drawing_menu(response, |ui| {
         for shape in offered {
             let name = if steps {
                 step_name(*shape)
@@ -930,15 +989,20 @@ fn can_step(kind: ControlKind) -> bool {
     }
 }
 
-fn is_hue(name: &str) -> bool {
-    name.to_ascii_lowercase().contains("hue")
+/// Whether a control called `name` looks the same at both ends of its range,
+/// as a hue does (D1372). A scene does not say, so its name has to; one that
+/// says how far or how fast a hue goes is not a hue.
+fn wraps(name: &str) -> bool {
+    const AMOUNTS: [&str; 6] = ["spread", "drift", "depth", "speed", "range", "amount"];
+    let name = name.to_ascii_lowercase();
+    name.contains("hue") && !AMOUNTS.iter().any(|word| name.contains(word))
 }
 
 /// The amount a ramp starts with: the whole range, or as much of it as
 /// brings the control back to where it looks the same. The output's own hue
 /// goes round the colours twice in its range (R21).
 fn whole_turn(bank: &ControlBank, name: &str) -> f32 {
-    if is_hue(name) && strobe_scene::meta::is_output(bank) {
+    if wraps(name) && strobe_scene::meta::is_output(bank) {
         0.5
     } else {
         1.0
@@ -1223,6 +1287,7 @@ mod tests {
                 release: 0.0,
                 amount: 1.0,
                 axes: Axes::Both,
+                curve: Curve::Linear,
                 step: Some(Steps { shape, count: 16 }),
             };
             assert_eq!(
@@ -1231,6 +1296,62 @@ mod tests {
                 "{shape:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_fall_back_is_drawn_rising_and_falling_in_every_curve() {
+        for curve in [Curve::Linear, Curve::Exponential, Curve::Logarithmic] {
+            assert!(envelope(curve, 0.0) < 0.001, "{curve:?} starts at rest");
+            assert!(envelope(curve, RISE) > 0.999, "{curve:?} gets to the top");
+            for x in [0.3, 0.5, 0.8] {
+                let y = envelope(curve, x);
+                assert!(y < envelope(curve, x - 0.1), "{curve:?} falls at {x}");
+                let place = envelope_place(curve, y);
+                assert!((place - x).abs() < 0.001, "{curve:?}'s dot is on it at {x}");
+            }
+        }
+        // Linear is the drawing as it was before there were curves.
+        let before = (-4.0_f32 * 0.5).exp();
+        let now = envelope(Curve::Linear, 0.6);
+        assert!((now - before).abs() < 0.000_01, "{now} was {before}");
+    }
+
+    #[test]
+    fn only_a_control_that_wraps_is_offered_stepping_along() {
+        for name in ["hue", "Hue", "hue_shift", "planet_hue"] {
+            assert!(wraps(name), "{name} is the same at both ends");
+        }
+        for name in ["speed", "hue_spread", "hue_drift", "depth_hue"] {
+            assert!(!wraps(name), "{name} is not");
+        }
+        let kind = ControlKind::Slider(strobe_scene::control::Mode::Plain);
+        let mut reaction = Reaction {
+            source: Source::Event { event: Event::Beat },
+            attack: 0.0,
+            release: 0.0,
+            amount: 0.5,
+            axes: Axes::Both,
+            curve: Curve::Linear,
+            step: None,
+        };
+        let offered = |reaction: &Reaction, wraps| {
+            Does::offered(reaction, kind, wraps).contains(&Does::StepAlong)
+        };
+        assert!(offered(&reaction, true), "one that wraps");
+        assert!(!offered(&reaction, false), "one that does not");
+        reaction.step = Some(Steps {
+            shape: Shape::Triangle,
+            count: 16,
+        });
+        assert!(offered(&reaction, false), "one saved stepping keeps it");
+    }
+
+    #[test]
+    fn the_lfo_is_last_in_the_list() {
+        let all = When::all();
+        assert_eq!(all.first(), Some(&When::Band(Band::All)), "bands first");
+        assert_eq!(all.last(), Some(&When::Lfo), "where it was before");
+        assert_eq!(all.len(), Band::ALL.len() + Event::ALL.len() + 1, "all");
     }
 
     #[test]
@@ -1248,6 +1369,7 @@ mod tests {
                 release: 0.0,
                 amount: 0.5,
                 axes: Axes::Both,
+                curve: Default::default(),
                 step: None,
             };
             assert_eq!(sentence(&reaction), words, "{band:?}");

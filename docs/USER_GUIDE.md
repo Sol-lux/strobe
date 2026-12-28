@@ -309,15 +309,18 @@ Right-click any control, on its row or on its card along the bottom, and
 choose **React to the music**. It starts moving
 with the bass at once, and its settings open under the row:
 
-- **When**: an *LFO*, a steady movement of its own; a band of the sound (all of it,
-  bass, mid, mid-high, high, or a window of your own, below); or an event (beat,
-  downbeat, drop, breakdown, new song).
+- **When**: a band of the sound (all of it, bass, mid, mid-high, high, or a window
+  of your own, below); an event (beat, downbeat, drop, breakdown, new song); or an
+  *LFO*, a steady movement of its own.
 - **Do**: *Fall back* moves the control and lets it return to your value. *Step
-  along* pushes it one step further each time, and it stays there. *Follow* keeps
+  along* pushes it one step further each time, and it stays there; it is offered
+  for a hue, which looks the same at both ends of its range. *Follow* keeps
   it as far as the band is loud. An LFO moves *One way* from your value or *Both
   ways*.
 - The drawing beside them shows the movement, with a dot where it is now;
-  click it to choose another shape. *Try it*
+  click it to choose another shape, or for *Fall back* and *Follow* how the
+  control answers: *Linear*, *Exponential* (small sounds move it less) or
+  *Logarithmic* (small sounds move it more). *Try it*
   shows a drop without waiting for one.
 
 Under them are the settings of what you chose:

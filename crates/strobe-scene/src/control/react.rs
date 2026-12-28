@@ -250,6 +250,42 @@ fn bent(p: f32) -> f32 {
     (BEND * p).exp_m1() / BEND.exp_m1()
 }
 
+/// How a reaction's strength maps to its output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Curve {
+    /// Unchanged response.
+    #[default]
+    Linear,
+    /// Small inputs move less.
+    Exponential,
+    /// Small inputs move more.
+    Logarithmic,
+}
+
+impl Curve {
+    /// Map a strength from zero to one, including both endpoints.
+    pub fn at(self, value: f32) -> f32 {
+        let value = value.clamp(0.0, 1.0);
+        match self {
+            Self::Linear => value,
+            Self::Exponential => bent(value),
+            Self::Logarithmic => 1.0 - bent(1.0 - value),
+        }
+    }
+
+    /// Recover the input for a displayed output.
+    pub fn input(self, value: f32) -> f32 {
+        let value = value.clamp(0.0, 1.0);
+        let inverse = |v: f32| (v * BEND.exp_m1()).ln_1p() / BEND;
+        match self {
+            Self::Linear => value,
+            Self::Exponential => inverse(value),
+            Self::Logarithmic => 1.0 - inverse(1.0 - value),
+        }
+    }
+}
+
 /// A level in `0..1` for `cycle`: the same one every time it is asked for,
 /// so a show drawn twice is drawn the same (`SplitMix64`'s finaliser).
 fn noise(cycle: i64, seed: u32) -> f32 {
@@ -365,6 +401,8 @@ pub struct Reaction {
     pub amount: f32,
     /// Which directions of an xy pad react; nothing on any other control.
     pub axes: Axes,
+    /// Response curve for hits, levels and events.
+    pub curve: Curve,
     /// Set for a reaction that steps along instead of rising and falling
     /// back: only on hits and events ([`Source::can_step`]). `attack` is
     /// then how long a step takes, and `release` is not used.
@@ -407,11 +445,17 @@ struct Written {
     amount: f32,
     #[serde(default, skip_serializing_if = "Axes::is_both")]
     axes: Axes,
+    #[serde(default, skip_serializing_if = "curve_is_linear")]
+    curve: Curve,
     /// The shape stepped along, for a reaction that does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     step: Option<Shape>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     steps: Option<u16>,
+}
+
+fn curve_is_linear(curve: &Curve) -> bool {
+    *curve == Curve::Linear
 }
 
 impl From<Reaction> for Written {
@@ -428,6 +472,7 @@ impl From<Reaction> for Written {
             release: reaction.release,
             amount: reaction.amount,
             axes: reaction.axes,
+            curve: reaction.curve,
             step: reaction.step.map(|step| step.shape),
             steps: reaction.step.map(|step| step.count),
         };
@@ -475,6 +520,7 @@ impl TryFrom<Written> for Reaction {
             release: written.release,
             amount: written.amount,
             axes: written.axes,
+            curve: written.curve,
             step: written.step.map(|shape| Steps {
                 shape,
                 count: written.steps.unwrap_or(16),
@@ -559,6 +605,7 @@ impl Reaction {
             release,
             amount: if down { -size } else { size },
             axes: Axes::Both,
+            curve: Curve::Linear,
             step: None,
         }
     }
@@ -785,7 +832,15 @@ impl Slot {
 
     /// The shaped source as it is now.
     pub(super) fn value(&self) -> f32 {
-        self.value
+        self.shaped_value()
+    }
+
+    fn shaped_value(&self) -> f32 {
+        if self.reaction.step.is_some() || matches!(self.reaction.source, Source::Lfo { .. }) {
+            self.value
+        } else {
+            self.reaction.curve.at(self.value)
+        }
     }
 
     /// Where in its turn it is, `0..1`, for one that has turns.
@@ -814,10 +869,15 @@ impl Slot {
                     Some(_) => STEP_HIT,
                     None => (1.0 - self.reaction.amount.abs()).clamp(0.05, 1.0),
                 };
-                if raw >= enough && self.armed {
+                let trigger = if self.reaction.step.is_some() {
+                    raw
+                } else {
+                    self.reaction.curve.at(raw)
+                };
+                if trigger >= enough && self.armed {
                     self.armed = false;
                     fired = true;
-                } else if raw < enough * REARM {
+                } else if trigger < enough * REARM {
                     self.armed = true;
                 }
                 match self.reaction.step {
@@ -875,7 +935,7 @@ impl Slot {
         }
         self.rested += dt;
         Push {
-            by: self.reaction.amount * self.value,
+            by: self.reaction.amount * self.shaped_value(),
             fired,
         }
     }
