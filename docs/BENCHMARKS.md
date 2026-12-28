@@ -2512,6 +2512,22 @@ author measured 0.80 ms native and 0.72 ms on ANGLE on an RX 6600.
 
 Not measured: any low-end GPU.
 
+### With depth and the mirror (2026-12-27)
+
+The scene gained a dive, an echo, relief and `mirror`, and seven small passes in place
+of one. Its fluid is now half-float, with each amount split over two channels. Same
+command, 1280x720, on an RX 6600, one run each, mean and p95 in ms:
+
+| Scene 30 | Native | ANGLE |
+|---|---:|---:|
+| as merged in #474, flat | 0.72 / 0.96 | 0.65 / 0.86 |
+| with depth, `mirror` 0 | 0.64 / 0.90 | 0.66 / 0.96 |
+| with depth, `mirror` 150 | 0.62 / 0.90 | 0.44 / 0.53 |
+
+On a laptop (i7-10510U, Intel UHD, Mesa 26.2.4, plugged in; 120 frames after 300): 8.4 ms
+mean at 720p with `mirror` 0, 6.9 at 90, 5.5 at 150, and 10.7 at 1080p with `mirror` 0. Runs
+of seconds, not a long, hot set. Not measured: the T480.
+
 ## 2026-12-27: the Assistant tab (D1360)
 
 The Editor's side panel has a fifth tab. A steady Editor frame on the

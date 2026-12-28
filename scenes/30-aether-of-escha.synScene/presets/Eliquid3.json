@@ -1,0 +1,65 @@
+{
+  "name": "Eliquid3",
+  "channels": {
+    "scene": true,
+    "meta": true
+  },
+  "scene": {
+    "churn": 35.992744,
+    "depth_hue": 1.0,
+    "dive": 0.799895,
+    "drift": 0.9325311,
+    "echo": 0.0,
+    "eddy_glow": 1.5697068,
+    "fade": 0.61073804,
+    "haze": 0.7,
+    "hue": 0.046481006,
+    "pixel_size": 0.0,
+    "react": 1.8708893,
+    "relief": 1.2,
+    "supply": 0.90648556,
+    "swirl_size": 60.14727,
+    "twist": 0.25311163,
+    "warp": 0.05669511
+  },
+  "meta_format": 2,
+  "meta": {
+    "audio_speed": 0.5,
+    "brightness": 0.5171829,
+    "contrast": 0.51688343,
+    "fit_or_fill": 1.0,
+    "gamma": 0.63270545,
+    "high_color": [
+      0.8706,
+      0.502,
+      0.051
+    ],
+    "hor_mirror": 0.0,
+    "hue": 0.0,
+    "invert": 0.0,
+    "limit_colors": 0.0,
+    "low_color": [
+      0.3686,
+      0.0314,
+      0.0314
+    ],
+    "palette_amount": 1.0,
+    "reactivity": 0.69450533,
+    "saturation": 0.5757402,
+    "vert_mirror": 0.0
+  },
+  "palette": "none",
+  "reactions": {
+    "hue": {
+      "on": "band",
+      "band": "bass",
+      "follow": "hits",
+      "attack": 0.15,
+      "release": 0.25,
+      "amount": 1.0,
+      "step": "ramp_up",
+      "steps": 20
+    }
+  },
+  "meta_reactions": {}
+}

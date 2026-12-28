@@ -6,13 +6,20 @@
   },
   "scene": {
     "churn": 80.0,
+    "depth_hue": 0.0,
+    "dive": 0.0,
+    "echo": 0.0,
     "eddy_glow": 2.0,
     "fade": 0.38740113,
     "hue": 0.046481006,
+    "mirror": 0.0,
     "pixel_size": 0.0,
     "react": 1.2987951,
+    "relief": 0.0,
     "supply": 0.356395,
-    "swirl_size": 58.28187
+    "swirl_size": 58.28187,
+    "twist": 0.0,
+    "warp": 0.0
   },
   "meta_format": 2,
   "meta": {

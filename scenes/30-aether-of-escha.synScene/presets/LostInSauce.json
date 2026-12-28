@@ -1,0 +1,93 @@
+{
+  "name": "LostInSauce",
+  "channels": {
+    "scene": true,
+    "meta": true
+  },
+  "scene": {
+    "churn": 30.0,
+    "depth_hue": 0.7886792,
+    "dive": 0.25,
+    "drift": 0.6,
+    "echo": 2.0,
+    "eddy_glow": 0.6,
+    "fade": 1.3408493,
+    "haze": 0.0,
+    "hue": 0.5924532,
+    "pixel_size": 0.3509488,
+    "react": 1.0,
+    "relief": 1.9094337,
+    "supply": 1.0,
+    "swirl_size": 34.0,
+    "twist": 0.6,
+    "warp": 2.0
+  },
+  "meta_format": 2,
+  "meta": {
+    "audio_speed": 0.5,
+    "brightness": 0.5171829,
+    "contrast": 0.51688343,
+    "fit_or_fill": 1.0,
+    "gamma": 0.63270545,
+    "high_color": [
+      0.8706,
+      0.502,
+      0.051
+    ],
+    "hor_mirror": 0.0,
+    "hue": 0.0,
+    "invert": 0.0,
+    "limit_colors": 0.0,
+    "low_color": [
+      0.3686,
+      0.0314,
+      0.0314
+    ],
+    "palette_amount": 1.0,
+    "reactivity": 0.69450533,
+    "saturation": 0.6172038,
+    "vert_mirror": 0.0
+  },
+  "palette": "none",
+  "reactions": {
+    "dive": {
+      "on": "band",
+      "band": "bass",
+      "follow": "level",
+      "attack": 0.061509028,
+      "release": 2.0115304,
+      "amount": 0.5,
+      "curve": "exponential"
+    },
+    "hue": {
+      "on": "band",
+      "band": "bass",
+      "follow": "hits",
+      "attack": 0.016420376,
+      "release": 0.25,
+      "amount": 1.0,
+      "step": "ramp_up",
+      "steps": 16
+    },
+    "pixel_size": {
+      "on": "event",
+      "event": "breakdown",
+      "attack": 0.01807269,
+      "release": 4.0,
+      "amount": 0.5,
+      "curve": "logarithmic"
+    }
+  },
+  "meta_reactions": {
+    "brightness": {
+      "on": "lfo",
+      "shape": "sine",
+      "rate": {
+        "beats": 4.0
+      },
+      "attack": 0.0,
+      "release": 0.0,
+      "amount": -0.10127844
+    }
+  }
+}

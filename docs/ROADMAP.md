@@ -70,6 +70,11 @@ which backend proved a claim.
   lnorton89/strobe#472. Seen on Windows 11 with an RX 6600. Left: a slow laptop,
   two monitors, Linux and macOS.
 
+- **Aether of Escha has depth and a mirror (2026-12-27).** A dive, an echo, relief and a
+  kaleidoscope that works out only its wedge. With them at 0 it is the flat scene of
+  lnorton89/strobe#474, which its *Electric Liquid* preset keeps. 8.4 ms at 720p on an Intel
+  UHD laptop under Linux. Left: the T480, a long run, and the contact sheet's picture of it.
+
 - **Voronoi Glass controls and faux depth (D1353, 2026-12-27).** Pane colours
   no longer jump each beat or flash the lead white; the owner preferred the
   calmer first revision with live music. Scale, tilt, pan, raised/recessed shading,

@@ -159,8 +159,10 @@ The scenes are tagged:
   stalk on the splash button.
 - **`30-aether-of-escha`** is a fluid of silver-mint aether from the game ESCHA:
   threads drawn out by a swirl, fresh blobs on the kick, and a hue that each bass
-  hit turns one step further (D1358). Its *Electric Liquid* preset also sets the
-  output's contrast, gamma and colour.
+  hit turns one step further (D1358). You fly into it, through old layers that warp
+  past and threads that stand up as relief; *Mirror* folds it into a kaleidoscope,
+  and only the wedge is worked out. Its *Electric Liquid* preset is the flat look, and
+  also sets the output's contrast, gamma and colour.
 
 ![Twelve of Strobe's own scenes, rendered by strobe-bench](images/hero-scenes.jpg)
 
