@@ -6,8 +6,9 @@
 //               session's lock state and a mouse event that wakes a display
 //               (D1167), the priority of the calling thread,
 //               the error mode of a helper, the console control handler
-//               of a console-less release build, and the hidden window that
-//               hears the Windows session end (D1291).
+//               of a console-less release build, the hidden window that
+//               hears the Windows session end (D1291), and the window in
+//               front of another (D1366).
 //
 // Dependencies: crash-handler; windows-sys (Windows); crate::console,
 //               crate::display_power, crate::session_end
@@ -30,6 +31,8 @@
 //! `SendInput` find a display that is off and wake it (D1167,
 //! [`crate::display_power`]). `RegisterClassW` and the four calls after it
 //! make the window that hears a shutdown (D1291, [`crate::session_end`]).
+//! `GetWindow` says which window is in front of another (D1366,
+//! [`crate::window_order`]).
 //!
 //! This file follows the same leaf rules as `strobe-gfx/src/gl/`: one
 //! named, private-to-the-crate, **safe** function per unsafe operation;
@@ -546,6 +549,18 @@ pub(crate) fn is_remote_session() -> bool {
     // SAFETY: the call takes a documented index and no pointers, and has no
     // precondition; it returns 0 for a session on the console.
     unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
+}
+
+/// `GetWindow(window, GW_HWNDPREV)`: the handle of the window just in front
+/// of `window`, or `None` when it is the frontmost or has gone.
+#[cfg(windows)]
+pub(crate) fn window_in_front_of(window: isize) -> Option<isize> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow};
+    // SAFETY: a window handle is an opaque number that Windows looks up, and
+    // never memory this process reads; one that has gone, or never was, makes
+    // the call return null. It takes no other pointer.
+    let above = unsafe { GetWindow(window as windows_sys::Win32::Foundation::HWND, GW_HWNDPREV) };
+    (!above.is_null()).then_some(above as isize)
 }
 
 /// Memory the session query returned, freed when dropped.

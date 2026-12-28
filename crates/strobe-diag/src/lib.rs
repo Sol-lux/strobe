@@ -67,8 +67,8 @@ pub mod logger;
 #[expect(
     unsafe_code,
     reason = "the crash handler's unsafe entry point, Windows' power request, the display's state and wake, a \
-              thread's priority, the console control handler, and the window that hears a shutdown, \
-              each a leaf (D41, D541, D556, D1055, D1167, D1291)"
+              thread's priority, the console control handler, the window that hears a shutdown, and \
+              the order of two windows, each a leaf (D41, D541, D556, D1055, D1167, D1291, D1366)"
 )]
 mod native;
 pub mod notify;
@@ -84,6 +84,7 @@ pub mod stall;
 pub mod system;
 pub mod threads;
 mod unexplained;
+pub mod window_order;
 
 pub use panic_hook::install_panic_hook;
 

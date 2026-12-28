@@ -54,8 +54,10 @@ linear (D1364). *Step along* is offered only on controls that wrap, by name
   live preview keeps the output above every other window, and the controls beside
   it redraw at 30 Hz where they fell to 2. Fullscreen it is an ordinary window, so
   the controls can still be brought up. From lnorton89/strobe#471 and
-  lnorton89/strobe#472. Seen on Windows 11 with an RX 6600. Left: a slow laptop,
-  two monitors, Linux and macOS.
+  lnorton89/strobe#472. Seen on Windows 11 with an RX 6600. A fullscreen output
+  asked for now comes in front of the controls, which slow down only when Windows
+  says they are covered (D1366); checked on a hidden Windows desktop, not yet on a
+  real screen. Left: that, a slow laptop, two monitors, Linux and macOS.
 
 - **Voronoi Glass controls and faux depth (D1353, 2026-12-27).** Pane colours
   no longer jump each beat or flash the lead white; the owner preferred the

@@ -4258,23 +4258,25 @@ impl Running {
     }
 
     /// Decides whether the output covers the control window: it is shown,
-    /// fullscreen, on the control window's monitor, and the control window
-    /// has not come above it since. Focus alone does not say: the app hands
-    /// focus back to the control window when the output is shown, and F11
-    /// in the control window then puts the output over it with the focus
-    /// left where it was. winit reports no occlusion on Windows.
+    /// fullscreen, on the control window's monitor, and in front of it.
+    /// Windows is asked for the order (D1366): focus does not say, and
+    /// taking it as said slowed controls in plain sight to 2 Hz. winit
+    /// reports no occlusion on Windows. Elsewhere the control window counts
+    /// as in front once it has had the focus or the pointer since.
     ///
     /// TORNADO T10 ran 48 to 56 fps in exactly that state with the GPU idle;
     /// the unsynced swap of a covered window is the suspect, and a covered
     /// window has nothing to show anyway.
+    ///
+    /// Asked when a window is resized or the focus moves, and with the
+    /// monitor list's refresh, never per frame.
     fn update_covered(&mut self) {
         let output = self.stack.output.window();
-        let covered = self.output_shown()
-            && !self.control_on_top
-            && output.fullscreen().is_some()
-            && output.current_monitor().is_some_and(|monitor| {
-                self.stack.control.window().current_monitor().as_ref() == Some(&monitor)
-            });
+        let covered = self.close_facts(false).output_fills_control_monitor
+            && output_in_front(
+                window_above(output, self.stack.control.window()),
+                self.control_on_top,
+            );
         if covered != self.control_covered {
             self.control_covered = covered;
             log::info!(
@@ -4568,6 +4570,8 @@ impl Running {
             } else if is_control {
                 self.control_focused = focused;
             }
+            // The windows' order can change with the focus (D1366).
+            self.update_covered();
         }
         if is_control && is_input(&event) {
             self.control_input = true;
@@ -4807,6 +4811,23 @@ impl Running {
             self.output_on_top,
             window.fullscreen().is_some(),
         ));
+    }
+
+    /// Puts a fullscreen output on the control window's monitor in front of
+    /// it, and gives it the focus (D1366). Showing the output hands the focus
+    /// to the control window, which there would bury what was asked for.
+    /// Does nothing for a windowed output or one on another monitor.
+    fn bring_fullscreen_forward(&mut self) {
+        if !self.close_facts(false).output_fills_control_monitor {
+            return;
+        }
+        let window = self.stack.output.window();
+        // Focus can be refused, and then the order stays as it was. Leaving
+        // the topmost level puts a window in front of every ordinary one.
+        window.set_window_level(WindowLevel::AlwaysOnTop);
+        self.apply_output_level();
+        window.focus_window();
+        self.update_covered();
     }
 
     /// Toggles fullscreen on the output. Asking for fullscreen means "put it
@@ -10092,12 +10113,14 @@ impl Running {
                 Action::SetOutputVisible(visible) => {
                     self.fullscreen_on.forget();
                     self.set_output_visible(visible);
+                    self.bring_fullscreen_forward();
                 }
                 Action::SetOutputOnTop(on_top) => {
                     self.output_on_top = on_top;
                     self.apply_output_level();
                     if on_top {
                         self.set_output_visible(true);
+                        self.bring_fullscreen_forward();
                     }
                     log::info!(
                         "output window {}",
@@ -10113,19 +10136,15 @@ impl Running {
                     // no longer takes it (D451).
                     self.awaited_monitor.cancel();
                     self.fullscreen_on.forget();
-                    let out_of_sight = !self.output_visible || self.out_window.minimised();
                     self.toggle_fullscreen();
-                    if out_of_sight && self.close_facts(false).output_fills_control_monitor {
-                        // Showing it gave the control window the focus, which
-                        // on one monitor put that over the output (D1356).
-                        self.stack.output.window().focus_window();
-                    }
+                    self.bring_fullscreen_forward();
                 }
                 Action::MoveToMonitor(index) => {
                     self.awaited_monitor.cancel();
                     self.monitor_for_run = false;
                     self.fullscreen_on.forget();
                     self.move_to_monitor(index);
+                    self.bring_fullscreen_forward();
                 }
                 Action::ClearConsole => self.console.clear(),
                 Action::SelectAudioInput(choice) => {
@@ -13022,6 +13041,28 @@ fn launch_scene<'a>(
     }
 }
 
+/// Whether `upper` is in front of `lower`, where the window system says
+/// (Windows; D1366).
+fn window_above(upper: &Window, lower: &Window) -> Option<bool> {
+    strobe_diag::window_order::is_above(win32_handle(upper)?, win32_handle(lower)?)
+}
+
+/// `window`'s Win32 handle, or `None` on another window system.
+fn win32_handle(window: &Window) -> Option<isize> {
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let RawWindowHandle::Win32(handle) = window.window_handle().ok()?.as_raw() else {
+        return None;
+    };
+    Some(handle.hwnd.get())
+}
+
+/// Whether the fullscreen output is in front of the control window: as the
+/// window system says, or, where it does not, unless the control window has
+/// shown itself since (D1366).
+fn output_in_front(seen: Option<bool>, control_on_top: bool) -> bool {
+    seen.unwrap_or(!control_on_top)
+}
+
 /// The level of an output window the operator keeps on top, or does not. A
 /// fullscreen one is an ordinary window whatever they chose: above
 /// everything on the only monitor, it would leave no way to bring the
@@ -14734,6 +14775,16 @@ mod tests {
             Some(CommandId::BlackoutOn),
             "an operator's Shift+B reaches its command from the output window too"
         );
+    }
+
+    #[test]
+    fn an_output_behind_the_controls_does_not_count_as_covering_them() {
+        // Focus said the output was in front while it was buried, and the
+        // controls in plain sight redrew at 2 Hz (D1366).
+        assert!(!output_in_front(Some(false), false), "behind");
+        assert!(output_in_front(Some(true), true), "in front");
+        assert!(output_in_front(None, false), "not known: as before");
+        assert!(!output_in_front(None, true), "not known: as before");
     }
 
     #[test]
