@@ -4701,11 +4701,19 @@ impl Running {
         } else if is_output && matches!(event, WindowEvent::Focused(false)) {
             // Keys let go in another window are never reported here.
             self.output_modifiers = ModifiersState::empty();
-        } else if is_output && let WindowEvent::KeyboardInput { event: key, .. } = &event {
+        } else if is_output
+            && let WindowEvent::KeyboardInput {
+                event: key,
+                is_synthetic,
+                ..
+            } = &event
+        {
             // The control window's keys go through egui, where focus is
             // known (`ui::keys`); the output window has no UI, so its keys
             // are mapped here with the same command table.
-            self.output_key(key);
+            if is_key_press(key.state, key.repeat, *is_synthetic) {
+                self.output_key(key);
+            }
         }
         if self.rebuild.is_none() {
             let raised = if matches!(event, WindowEvent::Focused(true)) {
@@ -4749,9 +4757,6 @@ impl Running {
     /// window, with no text field to respect, and the same modifiers
     /// (D351). Esc leaves fullscreen first.
     fn output_key(&mut self, key: &KeyEvent) {
-        if key.state != ElementState::Pressed || key.repeat {
-            return;
-        }
         if key.logical_key == Key::Named(NamedKey::Escape) {
             // A stray Esc must not drop the projector to a window (R-20):
             // only Shift+Esc leaves fullscreen here, and F11 as ever.
@@ -13174,6 +13179,14 @@ fn level(on_top: bool, fullscreen: bool) -> WindowLevel {
     }
 }
 
+/// Whether a key event in the output window is the operator pressing a key.
+/// A window that gets the focus is told of every key already held, marked
+/// synthetic: F11 pressed in the controls was told again to the output it had
+/// just put up, and took it out of fullscreen (D1373).
+fn is_key_press(state: ElementState, repeat: bool, synthetic: bool) -> bool {
+    state == ElementState::Pressed && !repeat && !synthetic
+}
+
 /// Whether a press of Esc in the output window leaves fullscreen (R-20):
 /// only with Shift, and only while it is fullscreen. A plain Esc does
 /// nothing, so a stray one cannot drop the projector to a window.
@@ -14876,6 +14889,15 @@ mod tests {
             Some(CommandId::BlackoutOn),
             "an operator's Shift+B reaches its command from the output window too"
         );
+    }
+
+    #[test]
+    fn a_key_held_while_the_output_gets_the_focus_is_not_pressed_again() {
+        use ElementState::{Pressed, Released};
+        assert!(is_key_press(Pressed, false, false), "a press");
+        assert!(!is_key_press(Pressed, false, true), "held from before");
+        assert!(!is_key_press(Pressed, true, false), "held down");
+        assert!(!is_key_press(Released, false, false), "let go");
     }
 
     #[test]
