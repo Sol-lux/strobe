@@ -8407,9 +8407,14 @@ fn each_drawing_opens_a_menu(size: (f32, f32)) -> Result<()> {
         window.settle();
         let right: fn(egui::Pos2) -> Vec<Vec<egui::Event>> = right_click_at;
         for (click, events) in [("right", right), ("plain", click_at)] {
+            let name = if does == "Each hit" {
+                "Response curve"
+            } else {
+                "Shape of the movement"
+            };
             let drawing = window
-                .named("Shape of the movement")?
-                .ok_or_else(|| anyhow::anyhow!("no drawing: {what}"))?;
+                .named(name)?
+                .ok_or_else(|| anyhow::anyhow!("no {name:?}: {what}"))?;
             let before = menu_items(&window)?;
             assert!(before.is_empty(), "{what}: open already: {before:?}");
             window.then(events(drawing));
@@ -8426,8 +8431,8 @@ fn each_drawing_opens_a_menu(size: (f32, f32)) -> Result<()> {
     Ok(())
 }
 
-/// An event presses a button whatever the curve, so none is offered and none
-/// is drawn, not even one chosen while a band pressed it (D1371).
+/// An event presses a button whatever the curve, so none is offered, and the
+/// one chosen while a band pressed it is kept (D1371).
 #[test]
 fn an_event_that_presses_a_button_offers_no_curve() -> Result<()> {
     use strobe_scene::control::react::Curve;
@@ -8437,25 +8442,21 @@ fn an_event_that_presses_a_button_offers_no_curve() -> Result<()> {
     window.right_click("FLASH")?;
     window.click("React to the music")?;
     window.settle();
-    let drawing = |window: &Drive| -> Result<egui::Pos2> {
-        window
-            .named("Shape of the movement")?
-            .ok_or_else(|| anyhow::anyhow!("no drawing"))
-    };
-    let straight = fall_drawn(&window)?;
-    window.then(click_at(drawing(&window)?));
+    let button = window
+        .named("Response curve")?
+        .ok_or_else(|| anyhow::anyhow!("a band's press has no curve"))?;
+    window.then(click_at(button));
     window.click("Exponential")?;
     window.settle();
-    assert_ne!(fall_drawn(&window)?, straight, "a band's press is bent");
+    assert!(
+        window.has("Exponential")?,
+        "the button says what was chosen"
+    );
 
     window.choose("React to", "Beat")?;
     window.settle();
-    assert_eq!(fall_drawn(&window)?, straight, "an event's is not");
-    let right: fn(egui::Pos2) -> Vec<Vec<egui::Event>> = right_click_at;
-    for (click, events) in [("right", right), ("plain", click_at)] {
-        window.then(events(drawing(&window)?));
-        let items = menu_items(&window)?;
-        assert!(items.is_empty(), "a {click} click opened {items:?}");
+    for name in ["Response curve", "Shape of the movement"] {
+        assert!(window.named(name)?.is_none(), "an event's has no {name:?}");
     }
 
     window.choose("React to", "Bass")?;
@@ -8468,23 +8469,37 @@ fn an_event_that_presses_a_button_offers_no_curve() -> Result<()> {
     Ok(())
 }
 
-/// How high the drawing of a rise and fall is at each of its points.
-fn fall_drawn(window: &Drive) -> Result<Vec<f32>> {
-    let drawn = window.drawn()?;
-    let line = drawn.shapes.iter().find_map(|clipped| {
-        if let egui::Shape::Path(path) = &clipped.shape {
-            (path.points.len() == 31).then_some(path)
-        } else {
-            None
+/// *Each hit* has no drawing, on a wide card or a narrow one (D1359).
+#[test]
+fn each_hit_shows_its_curve_and_no_drawing() -> Result<()> {
+    for size in [Drive::SIZE, NARROW] {
+        for when in ["Bass", "Beat"] {
+            let mut window = Drive {
+                size,
+                ..Drive::new()
+            };
+            window.scenario.panes = &[Pane::Controls];
+            window.show("Speed")?;
+            window.right_click("Speed")?;
+            window.click("React to the music")?;
+            window.settle();
+            if when != "Bass" {
+                window.choose("React to", when)?;
+                window.settle();
+            }
+            let what = format!("{when} at {size:?}");
+            assert!(
+                window.named("Shape of the movement")?.is_none(),
+                "{what}: a drawing is shown"
+            );
+            assert!(
+                window.named("Response curve")?.is_some(),
+                "{what}: no curve is offered"
+            );
+            assert!(window.has("Linear")?, "{what}: the curve is not named");
         }
-    });
-    let line = line.ok_or_else(|| anyhow::anyhow!("no rise and fall is drawn"))?;
-    let floor = line.points.first().map_or(0.0, |point| point.y);
-    Ok(line
-        .points
-        .iter()
-        .map(|at| (floor - at.y).round())
-        .collect())
+    }
+    Ok(())
 }
 
 /// A window whose reaction card has no room for the drawing beside its lists.
@@ -8509,6 +8524,8 @@ fn output_brightness_follow_offers_response_curves() -> Result<()> {
     }
     window.right_click("Brightness")?;
     window.click("React to the music")?;
+    // The card scrolls into sight; a click before it rests misses the list.
+    window.settle();
     window.choose("Moves with", "Loudness")?;
     let drawing = window
         .named("Shape of the movement")?
