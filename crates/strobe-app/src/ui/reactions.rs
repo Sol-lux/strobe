@@ -13,8 +13,8 @@
 //! reaction that is seen at once (each bass hit, half the range) and opens
 //! this editor under the row, so the row stays in sight, moving, while its
 //! numbers are set, and can still be dragged. The editor is one card that
-//! reads as a sentence (D1359): *When* something happens, *Do* something,
-//! with a small drawing of the movement and where it is now, and under it
+//! says what the control reacts to and what it moves with (D1359), with a
+//! small drawing of the movement and where it is now, and under it
 //! only the settings that choice has. Everything in it is a cell in the
 //! controls' own grammar ([`super::controls`]), as many to a line as fit.
 //!
@@ -438,15 +438,11 @@ impl Does {
         all
     }
 
-    /// Its name on a control of `kind`: a button is only ever pressed.
-    const fn name(self, kind: ControlKind) -> &'static str {
-        let button = matches!(kind, ControlKind::Bang(_));
+    const fn name(self) -> &'static str {
         match self {
-            Self::FallBack if button => "Press",
-            Self::Follow if button => "Press when loud",
-            Self::FallBack => "Fall back",
+            Self::FallBack => "Each hit",
             Self::StepAlong => "Step along",
-            Self::Follow => "Follow",
+            Self::Follow => "Loudness",
             Self::OneWay => "One way",
             Self::BothWays => "Both ways",
         }
@@ -526,7 +522,7 @@ fn when_cell(ui: &mut Ui, theme: &Palette, reaction: &mut Reaction, scale: Scale
         ui,
         theme,
         (
-            "When",
+            "React to",
             "A band of the sound, something that happens in the music, or an LFO, which is a \
              steady movement of its own. The bands are the same the scenes hear, after \
              Reactivity and the audio delay; Window is your own, set in Settings, Audio. Bars \
@@ -572,16 +568,24 @@ fn does_cell(
     scale: Scale,
 ) {
     let all = Does::offered(reaction, kind, hue);
-    let names: Vec<&str> = all.iter().map(|does| does.name(kind)).collect();
+    let names: Vec<&str> = all.iter().map(|does| does.name()).collect();
     let now = Does::of(reaction);
+    let words = if matches!(reaction.source, Source::Lfo { .. }) {
+        (
+            "Swings",
+            "Away from your value and back, or to both sides of it",
+        )
+    } else {
+        (
+            "Moves with",
+            "Each hit in the band, or how loud the band is. Step along pushes it one step \
+             further each time, and it stays there",
+        )
+    };
     let Some(does) = pick(
         ui,
         theme,
-        (
-            "Do",
-            "Fall back moves it and lets it return to your value. Step along pushes it one step \
-             further each time, and it stays there. Follow keeps it as far as the band is loud",
-        ),
+        words,
         &names,
         all.iter().position(|does| *does == now),
         scale,

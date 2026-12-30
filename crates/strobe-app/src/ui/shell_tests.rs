@@ -8300,11 +8300,11 @@ fn a_right_click_makes_a_control_react_and_one_click_takes_it_off() -> Result<()
         "it moves on the bass at once"
     );
     assert!(reaction.amount.abs() >= 0.5, "far enough to be seen");
-    for line in ["When", "Do", "Attack", "Release", "Amount"] {
+    for line in ["React to", "Moves with", "Attack", "Release", "Amount"] {
         assert!(window.has(line)?, "the editor has {line:?} under the row");
     }
 
-    window.choose("When", "Drop")?;
+    window.choose("React to", "Drop")?;
     let source = window.drawn()?.reactions.first().map(|(_, r)| r.source);
     assert_eq!(
         source,
@@ -8337,7 +8337,7 @@ fn a_follow_reaction_offers_response_curves() -> Result<()> {
     let mut window = Drive::new();
     window.right_click("Speed")?;
     window.click("React to the music")?;
-    window.choose("Do", "Follow")?;
+    window.choose("Moves with", "Loudness")?;
     let drawing = window
         .named("Shape of the movement")?
         .ok_or_else(|| anyhow::anyhow!("no drawing"))?;
@@ -8368,15 +8368,15 @@ fn each_drawing_opens_a_menu(size: (f32, f32)) -> Result<()> {
     const STEPS: &[&str] = &["Ramp", "Exponential", "Logarithmic", "Triangle", "Sine"];
     const WAVES: &[&str] = &["Sine", "Triangle", "Ramp up", "Square", "Random drift"];
     let modes = [
-        ("Speed", "Bass", "Fall back", CURVES),
+        ("Speed", "Bass", "Each hit", CURVES),
         ("Hue", "Bass", "Step along", STEPS),
-        ("Speed", "Bass", "Follow", CURVES),
-        ("Speed", "Beat", "Fall back", CURVES),
+        ("Speed", "Bass", "Loudness", CURVES),
+        ("Speed", "Beat", "Each hit", CURVES),
         ("Hue", "Beat", "Step along", STEPS),
         ("Speed", "LFO", "One way", WAVES),
         ("Speed", "LFO", "Both ways", WAVES),
-        ("FLASH", "Bass", "Press", CURVES),
-        ("FLASH", "Bass", "Press when loud", CURVES),
+        ("FLASH", "Bass", "Each hit", CURVES),
+        ("FLASH", "Bass", "Loudness", CURVES),
         ("FLASH", "LFO", "One way", WAVES),
     ];
     for (line, when, does, offered) in modes {
@@ -8392,12 +8392,17 @@ fn each_drawing_opens_a_menu(size: (f32, f32)) -> Result<()> {
         window.click("React to the music")?;
         window.settle();
         if when != "Bass" {
-            window.choose("When", when)?;
+            window.choose("React to", when)?;
         }
         // Chosen from the start: a click on it would only open a narrow
         // card's list, which lies over the drawing.
-        if !["Fall back", "Press", "One way"].contains(&does) {
-            window.choose("Do", does)?;
+        if !["Each hit", "One way"].contains(&does) {
+            let row = if when == "LFO" {
+                "Swings"
+            } else {
+                "Moves with"
+            };
+            window.choose(row, does)?;
         }
         window.settle();
         let right: fn(egui::Pos2) -> Vec<Vec<egui::Event>> = right_click_at;
@@ -8443,7 +8448,7 @@ fn an_event_that_presses_a_button_offers_no_curve() -> Result<()> {
     window.settle();
     assert_ne!(fall_drawn(&window)?, straight, "a band's press is bent");
 
-    window.choose("When", "Beat")?;
+    window.choose("React to", "Beat")?;
     window.settle();
     assert_eq!(fall_drawn(&window)?, straight, "an event's is not");
     let right: fn(egui::Pos2) -> Vec<Vec<egui::Event>> = right_click_at;
@@ -8453,7 +8458,7 @@ fn an_event_that_presses_a_button_offers_no_curve() -> Result<()> {
         assert!(items.is_empty(), "a {click} click opened {items:?}");
     }
 
-    window.choose("When", "Bass")?;
+    window.choose("React to", "Bass")?;
     window.settle();
     assert_eq!(
         window.drawn()?.reactions.first().map(|(_, r)| r.curve),
@@ -8504,7 +8509,7 @@ fn output_brightness_follow_offers_response_curves() -> Result<()> {
     }
     window.right_click("Brightness")?;
     window.click("React to the music")?;
-    window.choose("Do", "Follow")?;
+    window.choose("Moves with", "Loudness")?;
     let drawing = window
         .named("Shape of the movement")?
         .ok_or_else(|| anyhow::anyhow!("no brightness reaction drawing"))?;
@@ -8534,7 +8539,7 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
     window.right_click("Hue")?;
     window.click("React to the music")?;
     window.settle();
-    window.choose("Do", "Step along")?;
+    window.choose("Moves with", "Step along")?;
     for line in ["Along", "Steps a turn", "Glide", "Amount", "Try it"] {
         assert!(window.has(line)?, "stepping has {line:?}");
     }
@@ -8555,7 +8560,7 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
         }),
         "a hue goes on from the other end"
     );
-    window.choose("When", "Beat")?;
+    window.choose("React to", "Beat")?;
     assert_eq!(
         step(&mut window)?,
         Some((Source::Event { event: Event::Beat }, on)),
@@ -8581,7 +8586,7 @@ fn a_reaction_is_made_to_step_along_from_its_editor() -> Result<()> {
         )),
         "a curved ramp, once round the colours"
     );
-    window.choose("When", "LFO")?;
+    window.choose("React to", "LFO")?;
     let drawing = window
         .named("Shape of the movement")?
         .ok_or_else(|| anyhow::anyhow!("no drawing"))?;
@@ -8616,14 +8621,14 @@ fn a_list_on_the_reaction_card_shows_its_choice_whole() -> Result<()> {
         window.right_click("Hue")?;
         window.click("React to the music")?;
         window.settle();
-        window.choose("Do", "Step along")?;
+        window.choose("Moves with", "Step along")?;
         for (when, cell, options) in [
             (None, "Along", ["Logarithmic", "Exponential"]),
             (Some("LFO"), "Shape", ["Random steps", "Triangle"]),
             (None, "One turn", ["16 bars", "1 bar"]),
         ] {
             if let Some(when) = when {
-                window.choose("When", when)?;
+                window.choose("React to", when)?;
             }
             for option in options {
                 window.choose(cell, option)?;
@@ -8680,11 +8685,11 @@ fn the_reaction_card_offers_every_band_and_event() -> Result<()> {
         ("Window", Band::Window),
         ("Bass", Band::Bass),
     ] {
-        window.choose("When", name)?;
+        window.choose("React to", name)?;
         let follow = Follow::Hits;
         assert_eq!(source_of(&window)?, Source::Band { band, follow }, "{name}");
     }
-    window.choose("Do", "Follow")?;
+    window.choose("Moves with", "Loudness")?;
     let follow = Follow::Level;
     let band = Band::Bass;
     assert_eq!(
@@ -8699,10 +8704,10 @@ fn the_reaction_card_offers_every_band_and_event() -> Result<()> {
         ("New song", Event::Song),
         ("Beat", Event::Beat),
     ] {
-        window.choose("When", name)?;
+        window.choose("React to", name)?;
         assert_eq!(source_of(&window)?, Source::Event { event }, "{name}");
     }
-    window.choose("When", "LFO")?;
+    window.choose("React to", "LFO")?;
     let (shape, rate) = (Shape::Sine, Rate::Beats(4.0));
     let both = false;
     assert_eq!(source_of(&window)?, Source::Lfo { shape, rate, both });
@@ -8713,7 +8718,7 @@ fn the_reaction_card_offers_every_band_and_event() -> Result<()> {
 fn the_reaction_card_offers_every_shape_of_an_lfo() -> Result<()> {
     use strobe_scene::control::react::{Rate, Shape, Source};
     let mut window = a_new_reaction()?;
-    window.choose("When", "LFO")?;
+    window.choose("React to", "LFO")?;
     let (rate, both) = (Rate::Beats(4.0), false);
     for (name, shape) in [
         ("Triangle", Shape::Triangle),
@@ -8738,7 +8743,7 @@ fn the_reaction_card_offers_every_shape_of_an_lfo() -> Result<()> {
 fn the_reaction_card_offers_every_turn_of_an_lfo() -> Result<()> {
     use strobe_scene::control::react::{Rate, Shape, Source};
     let mut window = a_new_reaction()?;
-    window.choose("When", "LFO")?;
+    window.choose("React to", "LFO")?;
     let (shape, both) = (Shape::Sine, false);
     let mut rate = Rate::Beats(4.0);
     for (name, beats) in [
@@ -8758,7 +8763,7 @@ fn the_reaction_card_offers_every_turn_of_an_lfo() -> Result<()> {
             "{name}"
         );
     }
-    window.choose("Do", "Both ways")?;
+    window.choose("Swings", "Both ways")?;
     let both = true;
     assert_eq!(source_of(&window)?, Source::Lfo { shape, rate, both });
     window.choose("One turn", "Free")?;
@@ -8982,7 +8987,7 @@ fn every_kind_of_control_can_be_told_to_react_from_its_row() -> Result<()> {
             .map(|(name, _)| name.clone())
             .collect();
         assert_eq!(reacting, [name], "{line} reacts");
-        window.choose("When", "LFO")?;
+        window.choose("React to", "LFO")?;
         assert!(window.has("One turn")?, "{line}: an LFO has a speed");
         window.click("Stop reacting")?;
         assert!(
@@ -9049,7 +9054,7 @@ fn the_menu_key_does_all_of_it_without_a_mouse() -> Result<()> {
     assert_eq!(drawn.reactions.len(), 1, "Enter made it react");
     assert_eq!(
         drawn.stops.last().and_then(|stop| stop.name.clone()),
-        Some("When".to_string()),
+        Some("React to".to_string()),
         "and the keyboard is in the editor: {:?}",
         drawn.stops.last()
     );
@@ -9353,7 +9358,7 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
         )?;
         window.click("React to the music")?;
         if source != "Bass" {
-            window.choose("When", source)?;
+            window.choose("React to", source)?;
         }
         shoot(
             &mut window.fresh()?,
@@ -9366,7 +9371,7 @@ fn the_reaction_pictures_when_asked() -> Result<()> {
     window.right_click("Hue")?;
     window.click("React to the music")?;
     window.settle();
-    window.choose("Do", "Step along")?;
+    window.choose("Moves with", "Step along")?;
     shoot(
         &mut window.fresh()?,
         Drive::SIZE,
