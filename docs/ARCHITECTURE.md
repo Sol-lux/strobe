@@ -873,3 +873,40 @@ Generated { report, sources, control_lines, folder }
   frames (`Sandbox::generate_step`, D558). A build is polled rather than
   waited for where the browser offers `KHR_parallel_shader_compile`, and the
   result comes back as files (`output::rewritten_files`), not a folder.
+
+## Deliberate, not oversights
+
+Read [`DECISIONS.md`](DECISIONS.md) for the full reasoning.
+The short list:
+
+- **Native OpenGL via glow, not wgpu.** naga's GLSL frontend rejects too
+  much real Shadertoy/SSF code. ANGLE (GLES 3.0 on D3D11) is the
+  fallback for machines with a broken WGL driver. It goes through the
+  same glutin EGL code path, pointed at ANGLE's `libEGL.dll`.
+  `--gl angle-vulkan|angle-gl|angle-d3d11` picks ANGLE's backend through
+  `ANGLE_DEFAULT_PLATFORM`, set by `gl::angle::choose_from_args` as the
+  first call in each binary's `main` (before any thread), and the renderer
+  string is checked afterwards (D485). Keep that call first.
+- **`#version 330 core` on every desktop context.** SSF code relies on
+  desktop GLSL's implicit int→float conversion (`PASSINDEX == 0.0`
+  appears in real scenes), which GLSL ES rejects.
+- **One program per pass, with `PASSINDEX` a compile-time constant.**
+  Register allocation follows the heaviest path in a program. `--shared`
+  in the bench measures the Synesthesia-faithful alternative.
+- **The final pass is implicit.** `PASSES` lists buffer passes, and
+  `renderMain` then runs once more with `PASSINDEX == PASSES.len()` to
+  produce the output. This is confirmed against real scenes.
+- **`color` controls are `vec3`.** The SSF docs say so, even though ISF
+  uses `vec4`.
+- **Smoothing is frame-rate independent:**
+  `alpha = 1 - (1 - PARAMS)^(dt*60)`. That equals SSF's per-frame
+  behaviour at 60 fps and covers the same wall-clock time at any rate.
+- **Literal pass sizes are absolute pixels, as in Synesthesia (D194).**
+  `$WIDTH`/`$HEIGHT` expressions are fractions of the design resolution
+  (D11), so they follow the output and render scale; `FIXED_SIZE`
+  overrides either way (D191). Our own scenes use expressions where they
+  want the render-scale lever.
+- **The scene library in `scenes/` is original work.** Shadertoy is
+  unreachable from cloud containers (Cloudflare 403), and the community
+  Synesthesia scenes found so far carry no license. Don't commit
+  third-party scenes without a license that allows it.
