@@ -81,7 +81,7 @@ boundary, crate layers, docs links) are in
 | [STATUS_AUDIT.md](STATUS_AUDIT.md) | The evidence log: what is verified, on which machine, and each item's acceptance test. |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Things not yet verified against real Synesthesia behaviour. |
 | [reviews/](reviews/README.md) | Dated reviews of the whole app and the plans that came out of them. |
-| [RELEASE_PLAN.md](RELEASE_PLAN.md) | Historical: the plan for the first tag. Later releases follow CONTRIBUTING.md. |
+| [RELEASE_PLAN.md](archive/RELEASE_PLAN.md) | Historical: the plan for the first tag. Later releases follow CONTRIBUTING.md. |
 
 ## Design and research
 
@@ -90,8 +90,8 @@ boundary, crate layers, docs links) are in
 | [UI_DESIGN.md](UI_DESIGN.md) | The Perform-first information architecture, control UX, workspaces and acceptance criteria. |
 | [UI_REVIEW.md](UI_REVIEW.md) | An audit of what the app draws, checked against screenshots; the form grammar new panes use. |
 | [UI_IMPLEMENTATION_PLAN.md](UI_IMPLEMENTATION_PLAN.md) | Historical: the egui plan written before the UI was built. |
-| [UI_MOCKUP_WORKFLOW.md](UI_MOCKUP_WORKFLOW.md) | Historical: how mockups were made before the UI was built. |
-| [UI_RESEARCH_ADDENDUM.md](UI_RESEARCH_ADDENDUM.md) | Historical: research notes behind the UI design. |
+| [UI_MOCKUP_WORKFLOW.md](archive/UI_MOCKUP_WORKFLOW.md) | Historical: how mockups were made before the UI was built. |
+| [UI_RESEARCH_ADDENDUM.md](archive/UI_RESEARCH_ADDENDUM.md) | Historical: research notes behind the UI design. |
 | [research/](research/README.md) | Spikes and write-ups for single backlog items (ANGLE backends, webcam, NDI and Spout, GLSL front ends). |
 | [PLAN.md](PLAN.md) | Historical: the original design plan and its research sources. DECISIONS.md wins where they disagree. |
 | [mockups/](mockups/strobe-perform-directions.html) | The HTML mockups of the Perform directions (open in a browser). |

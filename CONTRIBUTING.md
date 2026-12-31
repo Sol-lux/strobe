@@ -428,7 +428,7 @@ The build says which one it is in Settings > About, the log and every crash
 report: `0.7.1 nightly-20261227 (b2d247a28fff, release, …)`. The number is the
 last release's, since the version moves only when a release is made.
 
-For the first tag, [`docs/RELEASE_PLAN.md`](docs/RELEASE_PLAN.md)
+For the first tag, [`docs/archive/RELEASE_PLAN.md`](docs/archive/RELEASE_PLAN.md)
 sequences this order around the checks the workflow has never exercised,
 including a dry run on a throwaway tag before the real one exists.
 

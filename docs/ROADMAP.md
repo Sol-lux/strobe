@@ -1152,7 +1152,7 @@ Each item names its acceptance test. Evidence is in [STATUS_AUDIT.md](STATUS_AUD
    ANGLE DLL provenance, the matching PDB archive, the SBOM, the checksums
    and both attestations were inspected on the published release page, after
    the workflow was proven end to end on a throwaway mirror (Q12 resolved,
-   D270). The ordered checklist is [RELEASE_PLAN.md](RELEASE_PLAN.md). The
+   D270). The ordered checklist is [RELEASE_PLAN.md](archive/RELEASE_PLAN.md). The
    downloaded v0.2.0 archive ran outside the checkout on the T480 and its
    crash symbolicated with the release's own PDB (Task 50, R-03, R-04); what
    is left is a person's checks at the T480 (R-03). Since D521 the workflow
@@ -1213,7 +1213,7 @@ Each item names its acceptance test. Evidence is in [STATUS_AUDIT.md](STATUS_AUD
      corpus with no code change (`ANGLE_DEFAULT_PLATFORM=vulkan`, on
      lavapipe). ANGLE's Metal backend is the macOS answer, and needs an EGL
      provider of our own because glutin has no EGL on Apple.
-   - See [research/angle-backends.md](research/angle-backends.md).
+   - See [archive/angle-backends.md](archive/angle-backends.md).
    - **Next:** backlog G-07, ANGLE-Metal on a Mac. ANGLE-Vulkan has run on
      the GTX 1080 Ti desktop and the T480 (G-05) and `--gl angle-d3d11|angle-vulkan|angle-gl`
      chooses the backend (G-06), both D485. A new renderer (G-04) stays
