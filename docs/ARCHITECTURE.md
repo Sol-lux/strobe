@@ -13,7 +13,7 @@ sit where they do. For *what's built so far*, see [ROADMAP.md](ROADMAP.md).
 
 ## Overview
 
-A Cargo workspace of twenty crates. The rules that matter:
+A Cargo workspace of 22 crates. The rules that matter:
 - **Only the app knows about everything.**
 - **Only `strobe-gfx` touches the GPU.**
 - **Everything that can be tested without a GPU is.**
@@ -89,8 +89,9 @@ Each output frame, in order:
 7. Read the GPU timer of an earlier frame and adapt the render scale.
 
 The control window redraws at 30 Hz in its own event, never inside the
-output frame. Nothing compiles while a show plays, because playlists
-compile every scene before they start. Per-frame paths do not allocate or
+output frame, and less often while the output covers it (D206, D315). Nothing
+a playlist needs compiles while it plays, because every scene is compiled
+before it starts. Per-frame paths do not allocate or
 query the driver. Once a minute a `perf:` log line records:
 - the frame rate;
 - late frames;
@@ -151,6 +152,7 @@ flowchart TD
     bench[strobe-bench] --> gfx & scene & diag
     forge[strobe-forge] --> gfx & scene & autocontrol & diag & llm[strobe-llm]
     app --> llm
+    llm -. "dev-dependency: tests" .-> diag
     web[strobe-web] --> gfx & audio & scene & autocontrol
 ```
 
@@ -254,7 +256,7 @@ the page's one context, a step at a time (D558).
 All GL `unsafe` lives in `strobe-gfx/src/gl/`. Three files outside it hold
 the only other unsafe: `strobe-diag/src/native.rs` (the call that installs
 the native crash handler, D41, Windows' power request that keeps a
-show awake, D556, the display's state and the event that wakes it, D1167, and
+show awake, D556, other Windows calls for windows, threads and processes, the display's state and the event that wakes it, D1167, and
 the reduced-motion query, D715, and the hidden window that hears a shutdown,
 D1291), and
 `strobe-output/src/spout.rs` and `spout_receive.rs` (the Spout library's
@@ -262,9 +264,9 @@ vtable, D571). `strobe-conventions` allows exactly those four places
 (`unsafe_boundary::ALLOWED`).
 Within the GL module:
 
-- `gl/context.rs` creates contexts. It is the only place that makes a
-  context current, and the only place a `Gl` is constructed, immediately
-  afterwards.
+- `gl/context.rs` creates headless contexts and `gl/window.rs` windowed ones:
+  the only places that make a context current. A `Gl` is made immediately
+  afterwards, by `Gl::from_loader`, or by `Gl::from_webgl2` in a browser.
 - `gl/mod.rs` holds `Gl`, the safe wrappers (one GL call each), and the
   owning resource types (`Program`, `Texture`, `Framebuffer`,
   `VertexArray`, `Shader`), each released on `Drop`.
@@ -573,7 +575,11 @@ New in the frame path, all in `app.rs`:
 
 - **Scene stepping** (`library::step`: wraps, skips scenes known to fail).
 - **Blackout**: when the output is shown, `scene_frame` clears it to black
-  instead of calling `present`. The scene keeps rendering.
+  instead of calling `present`. The scene keeps rendering. With a *Blackout
+  fade* set, `fade` dims the finished picture over that time first.
+- **The staged scene** (`deck`): mixed or laid over the live one after the scene
+  or playlist has advanced and before the post stage (D974, D977, D1325). `fade`
+  also holds the change between two scenes loaded by hand.
 - **Two-phase load** and a **per-scene health** vector, so a failed load
   leaves the old scene live and marks the row.
 - **A second `Session` for Preview**, kept in the `Stack` before the context
@@ -594,7 +600,9 @@ debug build; the GL paint is the driver's and the T480 number is open).
 
 ## The Editor assistant (`strobe-app/src/assistant`)
 
-The engine behind the planned chat panel (D1355), with no egui in it.
+The engine behind the Editor's Assistant tab (D1355), with no egui in it. The tab
+is `ui/assistant.rs`; `llm_settings` holds the provider's settings, with the key
+in the system's credential store.
 
 - `Assistant` holds the `Conversation` (each request with its pinned excerpts,
   and its reply: streaming, done, failed or cancelled) and one
@@ -652,7 +660,7 @@ A projector must never go dark because one driver call failed (D66).
 
 `main` follows `strobe_diag`'s documented order: register the notifier (the
 same `dialog::show_error` the startup-failure path uses), run as the crash
-monitor if asked, `strobe_diag::init()`, `--diagnose`, then
+monitor if asked, `strobe_diag::init_as(role)`, `--diagnose`, then
 `crash::start_monitor()` held for the run. After the GL context exists its
 vendor, renderer, version and backend go into the session context, driver
 debug output is switched on (`gldebug`), and the scene name, render size and
@@ -663,8 +671,9 @@ records (`failures.rs`), so the log, the console and a crash report agree.
 ## Audio, scripts and performance
 
 - **Audio** (`audio.rs`): one `AudioInput` for the run. Capture opens on a
-  thread; synthetic audio plays until it is up and whenever capture is in
-  `SilentFallback`. Settings (device, reactivity, speed, tap tempo) live in
+  thread; until it is up, and whenever capture is in `SilentFallback`, the scene
+  hears silence (D1227). Synthetic audio plays only when `--audio` asks for it.
+  Settings (device, reactivity, speed, tap tempo) live in
   the app and are applied through the capture's atomics.
 - **Scripts** (`script.rs`, `session.rs`): one `ScriptHost` per scene. Its
   first frame runs at load so the uniforms it creates are compiled into the

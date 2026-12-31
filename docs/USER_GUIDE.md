@@ -129,7 +129,8 @@ screen until you ask.
   apply.
 - **With one screen**, use *Settings > Output > Arrange windows*, or right-click
   the live preview. *Side by side* puts the controls on the left and the output on
-  the right; *Corner* maximises the controls with a small output on top. *Keep on
+  the right; *Corner* (*Small, in the corner* on the right-click menu) maximises
+  the controls with a small output on top. *Keep on
   top* holds the output or the controls above other windows, except while the
   output is fullscreen. On a Wayland desktop, use the desktop's own tiling.
 - The window is Synesthesia's three columns. The **rail** on the left
@@ -170,6 +171,8 @@ screen until you ask.
 | F11 | Output fullscreen |
 | Ctrl+F | Search the library |
 | Ctrl+K | The command palette: every command, pane, scene and preset by name |
+| Ctrl+Z | Undo the last control change (outside a text field) |
+| Ctrl+T | The test card on the output, on and off |
 | Ctrl+L | Switch between the Library and the live scene's Controls |
 | Esc | Does one thing, the innermost: it gives up a typing field or a control that has the keyboard (and clears the library search first), or closes an open list; only with none of those does it close the top pane |
 
@@ -195,7 +198,8 @@ until you change it, it follows Windows' *Show animations in Windows*.
   press Enter, or type in the search and press Enter. *Preview without
   loading* (in the **...** menu, or *Preview:* in Ctrl+K) stages a scene:
   a strip under every view shows it, with a fader that mixes it into the
-  output, *Take* to make it live and *Eject* to drop it. Clicked the wrong
+  output, *Take* to make it live and *Eject* to drop it. *Blend mode* there says
+  how the two mix: *Mix*, *Screen*, *Add*, *Multiply* or *Mask*. Clicked the wrong
   card? **Back**, on the bottom strip, loads the scene before with its
   controls (with a playlist, use Previous). The clicked scene's tags
   show above the grid, and *Edit* changes them. The panel's **Scene** tab does the same for the playing
@@ -274,9 +278,9 @@ until you change it, it follows Windows' *Show animations in Windows*.
   clicks). A preset saved while a picture is
   chosen for `syn_Media` remembers it.
 - **Editor** opens the scene's files, with their state beside the scene's
-  name (Ready, Unsaved changes, Error). *Save* writes them and the show
-  keeps what it has; *Save and reload* writes them and loads the scene
-  again. *Revert* and *Restore backup* are in the **...** menu. If
+  name (Ready, Unsaved changes, Error). *Save* (Ctrl+S) writes them and the
+  show keeps what it has; *Save and reload* (Ctrl+Enter) writes them and loads
+  the scene again. *Revert* and *Restore backup* are in the **...** menu. If
   `scene.json` would not load, *Save and reload* writes nothing and shows
   the error with a button to its line and column. Lines are numbered. Select
   some code and press *Pin selection* (Ctrl+Shift+P) to keep it marked: pin as
@@ -340,6 +344,8 @@ Under them are the settings of what you chose:
   bars) or *Free*, at a speed you set.
 - **Amount**: how far it goes, as a share of the control's range. Below zero
   it goes down instead of up.
+- **Direction**, for a pad: *Both*, *Left-right* or *Up-down*.
+- **Sensitivity**, for a button a band presses: how small a hit is enough.
 
 The bar stays at your value and the bright line beside it is where the
 control is now. Drag the slider, or move the fader mapped to it, and it reacts
@@ -380,7 +386,9 @@ flashing could harm someone in the room.
 
 On Windows, scenes react to **what the computer plays**: start a song in any
 program and they follow it. On macOS and Linux they listen to the default
-recording device.
+recording device. On Linux with PulseAudio or PipeWire, *Settings > Audio* also
+offers *What this computer plays*, each output and each program that is playing;
+this has not been tried on a real Linux machine yet.
 
 - **Settings > Audio** chooses the device, and the choice is kept for the
   next start. A chosen device that is not plugged in is waited for; pick
@@ -495,7 +503,7 @@ under a name. *Apply* brings one back and *Delete* removes it.
   on the projector from the command line:
   `strobe --output-monitor 2 --fullscreen`. Monitors are numbered as
   **Settings > Output > Monitor** numbers them; `--fullscreen` alone uses the
-  monitor the output opens on. If monitor 2 is not connected yet (the
+  monitor saved there, or with none saved the one the output opens on. If monitor 2 is not connected yet (the
   projector is switched on after the computer), the output opens where it
   is and moves to the projector when it appears, unless someone has
   placed it by hand meanwhile.
@@ -510,7 +518,8 @@ under a name. *Apply* brings one back and *Delete* removes it.
 - The output's look (brightness, hue, mirror, colour limits and the like)
   is under *Output (meta)* in Controls (the page or the panel's tab). It
   carries over from scene to scene. The controls work as Synesthesia's do:
-  each sits at its middle, 0.5, when it changes nothing, and *Fit or Fill*
+  brightness, gamma, contrast, hue, saturation, reactivity and audio speed change
+  nothing at their middle, 0.5, *Master* is full at 1, and *Fit or Fill*
   chooses whether a picture covers the frame or fits inside it. *Transition*
   gives a scene with song transitions a new look at once. Presets saved by
   an older Strobe are converted as they load. A playlist's `meta` values
@@ -554,7 +563,7 @@ under a name. *Apply* brings one back and *Delete* removes it.
   what happened in words, once, and Strobe tries it again by itself; the
   other senders and the show carry on.
 - **NDI options**, for each NDI sender:
-  - **Frame rate** caps how many frames a second go out (25 to 60, or every
+  - **Frame rate** caps how many frames a second go out (60, 50, 30, 25 or every
     frame); a lower rate eases a busy network.
   - **Groups** limit which receivers see the stream.
   - **Sound** sends what Strobe hears (the audio input it is analysing: a
@@ -682,9 +691,14 @@ uses; each applies to this run only and none changes your saved settings.
 
 | Flag | What it does |
 |---|---|
+| `--scene <name>` | Load this scene at start: its folder's name, or a unique beginning of it. |
+| `--show-output` | Show the output window at start. |
 | `--render-scale <0.25 to 1.0>` | Render at a fraction of the output's size (default: the one in Settings). Adaptive resolution may still move it; add `--no-adaptive` to keep it where you put it. |
 | `--no-midi` | Do not open MIDI input devices. |
 | `--no-gamepad` | Do not read game controllers. |
+| `--osc` | Listen for OSC on this computer, port 9000 unless `--osc-port <port>` says another. |
+| `--osc-all-interfaces` | Let other computers on the network send OSC. OSC has no password. |
+| `--show-control <file>` | Read mappings, macros and fav slots from this file. |
 | `--blackout` | Start with the output blacked out. |
 | `--listen` | Accept shaders from the "Send to Strobe" browser userscript, on this computer only (127.0.0.1). |
 | `--listen-port <port>` | The port `--listen` uses. |
@@ -1137,12 +1151,9 @@ refused while it is off.
 
 ### Watching a show's frame rate from another computer
 
-When you control another Strobe, a thin strip under the viewer's toolbar
-shows the host's frame rate, late and missed frames, GPU and CPU time, render
-scale and what the control window costs. They are updated every second, with
-a small graph of the last minute. The strip turns amber when the show missed
-a frame, when the host's control window was slowed, or when a window sat over
-the fullscreen output. A host running an older Strobe shows no strip.
+When you control another Strobe, point at *Controlling* and the address, at the
+right end of the bottom status bar, to see the host's performance line, updated
+every second. A host running an older Strobe sends none.
 
 To watch without taking control, and without the picture stream that the
 viewer uses, start Strobe on the other computer like this, with the venue
@@ -1239,6 +1250,9 @@ a venue trust file (*Settings > Remote*) have a **Browse...** button too.
 While a file dialog is open the show keeps playing: the dialog runs beside
 Strobe, not in front of its frame loop.
 
+*Half-float buffers* on the Import page is for a slow machine: imports made from
+then on run faster, but long build-ups of light or motion can stall.
+
 **Licences are your responsibility.** Most Shadertoy shaders are
 CC BY-NC-SA 3.0: no commercial use without the author's permission.
 Strobe records each import's author and source in the scene; check them
@@ -1323,7 +1337,9 @@ Strobe tries the GPU's OpenGL driver first and falls back to ANGLE
   its other backends. If ANGLE cannot start on the one asked for, Strobe
   says so and does not quietly use another;
 - `strobe.exe --diagnose` writes a report of the machine, GPU, driver and
-  audio devices, and names the ANGLE it loaded, for a bug report;
+  audio devices, and names the ANGLE it loaded, for a bug report. In the app,
+  *Diagnostics > Support* copies the system info, opens the log and crash
+  folders and exports a support bundle;
 - `strobe.exe --check-for-updates` asks GitHub once whether a newer release
   exists and prints one line. Strobe never checks by itself: nothing at
   launch, nothing in the background.
