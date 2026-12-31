@@ -215,6 +215,12 @@ until you change it, it follows Windows' *Show animations in Windows*.
   and *Add*; *Remove* stops listing one and leaves its scenes alone. Each
   folder shows how many scenes it lists, subfolders included, or that it
   was not found.
+- **Drop folder.** *Settings > Library > Watch a drop folder* watches a folder
+  you choose, Downloads for example, and imports the Shadertoy exports and scenes
+  that arrive in it. It plays none of them.
+- *Settings > Library > Ask before a hand load ends a playlist*: loading a scene
+  by hand stops the playlist, and this asks first. MIDI, OSC and the phone remote
+  never ask.
 - **Pictures for scenes without one.** The camera button beside the
   Library's refresh renders a thumbnail for every scene that has none:
   it plays each one for three seconds at a small size and keeps the last
@@ -405,6 +411,9 @@ recording device.
   clock from a mixer or sequencer. Click the BPM beside BLACKOUT for these, for
   one BPM up or down, half and double, and *Beat one*, which lines the bars up.
   *Settings > Audio > Tempo* has the same, and can round taps to a whole BPM.
+  There, *Tempo source* chooses between the four, *Manual BPM* takes 50 to 220,
+  *Adjust BPM* nudges, halves or doubles the current tempo, and *Round to whole
+  BPM* (off by default) applies to taps only.
 - **Settings > Audio > Half or double time** says which octave of the tempo to
   prefer when music can be felt at two speeds, such as drum and bass at 87
   or 174 BPM. *Automatic* picks the one a person would tap; *Prefer the
@@ -421,6 +430,28 @@ recording device.
   cannot hear. Use it for a show with
   no microphone.
 
+### What the audio numbers mean
+
+A band's level is its RMS divided by its own recent peak RMS, so it runs from 0
+to 1 whatever the volume: automatic gain, per band. The peak decays with a 10 s
+time constant. The bands are fixed: bass 20 to 150 Hz, mid 150 Hz to 2 kHz,
+mid-high 2 to 6 kHz, high 6 to 16 kHz.
+
+The gains come after that and clip at 1. With a band's gain at 2, every level
+above 0.5 reads 1.
+
+| Setting | Range | Default | What it does |
+|---|---|---|---|
+| Reactivity | 0 to 4 | 1 | Gain on every level and hit. |
+| Audio speed | 0 to 4 | 1 | Gain on how fast the music moves scenes, not on how strongly they react. |
+| Bass, Mid, Mid-high, High | 0 to 2 | 1 | Gain on that band's level and hits, multiplied with Reactivity. |
+| Level rise | 0 to 0.5 s | 0.03 s | Attack time constant (63% of the way). |
+| Level fall | 0.02 to 2 s | 0.2 s | Release time constant; 95% down after three times this. |
+| Hit fade | 0.02 to 1 s | 0.1 s | Release time constant of a hit. |
+| Quiet parts stay quiet | 0 to 1 | 1 | At 0 the peak is the 10 s one alone, so a breakdown is brought up to full. At 1 a slower peak (45 s) is used when it is higher, so a breakdown stays lower. |
+| Audio sync | 0 to 500 ms | 0 ms | Delays the reaction, for speakers that sound late. Kept for each device. |
+| Channels | | All, mixed | Listens to all channels, one input or a pair. Kept for each device. |
+
 ## How the window looks
 
 **Settings > Appearance** has seventeen themes, dark and light. Rest the pointer
@@ -432,6 +463,14 @@ shipped ones in `crates/strobe-app/assets/themes.toml` show the format.
 
 The same page has the interface size, density, the sidebar, a clock, the help bar,
 tooltips, and what Strobe opens on.
+
+- **Strobe title bar**: off uses the system's own.
+- **Sidebar labels**: off shows only icons; **Open sidebar on hover** then opens
+  it under the pointer.
+- **Start maximised**: on by default.
+
+**Settings > Appearance > Layouts** saves the open panes, their order and widths
+under a name. *Apply* brings one back and *Delete* removes it.
 
 ## The output
 
@@ -464,6 +503,10 @@ tooltips, and what Strobe opens on.
   resolution, which lowers the render size by itself when the GPU falls
   behind; `--no-adaptive` turns it off for a run. Both, and the monitor you
   chose, are there again the next time Strobe starts.
+- **Changes** in *Settings > Output* is for scenes you load by hand; a playlist
+  has its own. *Manual change* is a cut (the default), a crossfade or a fade
+  through black, and *Change length* is 0.5 to 4 s (1 s by default). *Blackout
+  fade* is 0 to 5 s; 0, the default, is at once.
 - The output's look (brightness, hue, mirror, colour limits and the like)
   is under *Output (meta)* in Controls (the page or the panel's tab). It
   carries over from scene to scene. The controls work as Synesthesia's do:
@@ -740,6 +783,19 @@ mapped at once.
 while a Strobe window has the focus. Game controllers are not read on Linux yet.
 **No real controller has been tried yet**; please report what you find.
 
+### Options of a mapping
+
+- **Fader**: *Pickup* waits until the fader reaches the control's value, so
+  nothing jumps; *Jump* follows at once.
+- **Knob type**: *Absolute* for a fader or a knob with stops. An endless encoder
+  needs one of the three encodings; *Click size* is how far one click moves it.
+- **14-bit** pairs a controller with the one 32 above it, for a finer fader.
+- **Velocity** follows how hard a key is struck.
+- **Press at** is where a fader counts as pressed when it drives a button.
+
+*Send MIDI feedback* sends each mapped control back to its device, for motorised
+faders and LED rings. It needs a mapping on a named device.
+
 ### OSC
 
 With OSC on, nothing needs mapping: `/strobe/control/<name>`,
@@ -748,6 +804,13 @@ made for Synesthesia also works for scene and meta controls (by name or as
 `/controls/global/slider/1`), fav slots, `/presets <name>` (recalls that
 preset) and playlist next, previous and play; its other addresses are
 ignored.
+
+- **Port** is 9000 (UDP) unless you change it.
+- **All network interfaces** lets other computers send. OSC has no password:
+  anyone who reaches the port can change scenes and black out the output. When it
+  is off, only this computer can.
+- **Send feedback** sends the show's state back on the same addresses, to the
+  **Feedback address** (port 9001 by default), at most 30 times a second.
 
 ## Remote control from a phone
 
@@ -1151,9 +1214,13 @@ three minutes to cool.
 
 **Web page** serves a page with the same On and Off for a phone on the venue
 Wi-Fi or your tailnet. It asks for a password: set it as **Page password**
-under Connections (at least 6 characters) and Save. **Copy link** copies the
+under Connections (at least 8 characters) and Save. **Copy link** copies the
 page's address; a phone signs in once and stays signed in until the password
 changes. It is plain HTTP: never forward its port.
+*Listen on* set to Auto uses Tailscale when it is up, else Wi-Fi.
+
+**NTCONTROL fallback** is for Panasonic only: when PJLink fails it uses the
+projector's own web interface, with the *Web user* and *Web password* you give it.
 
 The settings live in `%LOCALAPPDATA%\strobe\projectors.json`. To have the
 page when Strobe is closed, and the `pj` command line, see

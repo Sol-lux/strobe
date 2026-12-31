@@ -17,6 +17,21 @@ Every top-level page starts with a link back here.
 | Writing scenes | [FEATURES.md](FEATURES.md), [LLM_SHADER_CREATION.md](LLM_SHADER_CREATION.md) |
 | About to change code | [CLAUDE.md](../CLAUDE.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) |
 
+## Keeping the docs true
+
+- Start here and open the one page the task needs.
+- One page per topic. Add to the page that owns it; do not start a second page or
+  a side list. Work that touches two pages goes in the one that owns most of it.
+- Update the page in the same change as the code. A setting that is added,
+  renamed, or given a new range or default changes
+  [USER_GUIDE.md](USER_GUIDE.md) too.
+- Take names, ranges, defaults and units from the code, not from memory.
+- Say what a number is: its unit, its range and what it multiplies.
+- Correct or remove what is no longer true; do not add a note under it. Git keeps
+  the old text.
+- Open work goes in [IMPLEMENTATION_BACKLOG.md](IMPLEMENTATION_BACKLOG.md), and a
+  choice with its reason in [decisions/](decisions/).
+
 ## Use Strobe
 
 | Document | What it is |
