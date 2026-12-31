@@ -61,7 +61,7 @@ Every top-level page starts with a link back here.
 | [BUILDING.md](BUILDING.md) | Build and run from source on Windows and Linux (Debian, Ubuntu, Fedora, Arch, Nix, WSL2), and the developer loop. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The crates, their layers, the frame loop and the GL boundary. |
 | [RENDERER_SEAM.md](RENDERER_SEAM.md) | The contract between the app and its renderer (backlog G-02). |
-| [DECISIONS.md](DECISIONS.md) | The decision log's index; each decision is a file in [decisions/](decisions/). `cargo xtask decisions` writes `DECISIONS_BY_AREA.md` (not committed), every decision under the crate it names. |
+| [DECISIONS.md](DECISIONS.md) | How decisions are kept, and the main ones by topic; each is a file in [decisions/](decisions/). `cargo xtask decisions` writes `DECISIONS_BY_AREA.md` (not committed), every decision under the crate it names. |
 | [DEBUGGING.md](DEBUGGING.md) | Logs, crash reports, `STROBE_LOG`, GL debug output and symbolicating a dump. |
 | [BENCHMARKS.md](BENCHMARKS.md) | Measured frame costs by scene and machine; read before and after a per-frame change. |
 | [BUG_REPORTING.md](BUG_REPORTING.md) | Research and proposal for bug and crash reporting; the working notes are in DEBUGGING.md. |
@@ -69,8 +69,8 @@ Every top-level page starts with a link back here.
 | [GFX_API_RESEARCH.md](GFX_API_RESEARCH.md) | Vulkan and other modern graphics APIs; the plan for a second backend. |
 
 The rules the build enforces (file headers, no `unwrap`, the `unsafe`
-boundary, crate layers, docs links) are in [`CLAUDE.md`](../CLAUDE.md) and
-[`CONTRIBUTING.md`](../CONTRIBUTING.md).
+boundary, crate layers, docs links) are in
+[`CONTRIBUTING.md`](../CONTRIBUTING.md#rules-the-codebase-enforces).
 
 ## Project state
 
