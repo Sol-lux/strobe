@@ -98,6 +98,7 @@ colours, and more. Before "fixing" an odd choice, read
 - [site/](site/README.md): the website; [strobe-web](crates/strobe-web/README.md): its `/play` engine
 
 ### Where the project stands
-- [ROADMAP](docs/ROADMAP.md): now and next; update it when you finish something
+- [ROADMAP](docs/ROADMAP.md): now and next; update it when you finish something, and move merged work to its
+  [ledger](docs/ledger/ROADMAP.md)
 - [STATUS_AUDIT](docs/STATUS_AUDIT.md): what is proven, on which machine; tick only with evidence
 - [docs/README](docs/README.md): every document, research and history included
