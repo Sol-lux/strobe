@@ -21,7 +21,8 @@ the website, `cargo xtask` the tooling.
    setting also changes [USER_GUIDE](docs/USER_GUIDE.md), with its name, range,
    default and unit taken from the code.
 2. Open work goes in the [backlog](docs/IMPLEMENTATION_BACKLOG.md), and only there.
-   Search it for your item (`U-35`); do not read it through.
+   Search it for your item (`U-35`); do not read it through. When an item is finished,
+   move it to the [ledger](docs/ledger/IMPLEMENTATION_BACKLOG.md) in the same change.
 3. A choice that is not obvious gets a file in [decisions/](docs/DECISIONS.md). If it
    overturns an older one, say so at the top of the older one too.
 4. "Compiled" is not "verified". Say which machine and backend proved a claim.

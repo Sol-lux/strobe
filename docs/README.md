@@ -77,7 +77,7 @@ boundary, crate layers, docs links) are in
 | Document | What it is |
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the state of each phase. Update it when you finish something. |
-| [IMPLEMENTATION_BACKLOG.md](IMPLEMENTATION_BACKLOG.md) | The one register of open work, by epic, with each item's acceptance. |
+| [IMPLEMENTATION_BACKLOG.md](IMPLEMENTATION_BACKLOG.md) | The one register of open work, by epic, with each item's acceptance. Finished items are in its [ledger](ledger/IMPLEMENTATION_BACKLOG.md). |
 | [STATUS_AUDIT.md](STATUS_AUDIT.md) | The evidence log: what is verified, on which machine, and each item's acceptance test. |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Things not yet verified against real Synesthesia behaviour. |
 | [reviews/](reviews/README.md) | Dated reviews of the whole app and the plans that came out of them. |
